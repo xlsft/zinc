@@ -60,3 +60,19 @@ func TestLatestPrefix(t *testing.T) {
 		t.Fatalf("latestPrefix = %q, want 115.0.5790.170", got)
 	}
 }
+
+func TestSortStringsDesc(t *testing.T) {
+	versions := []string{
+		"115.0.5790.2",
+		"115.0.5790.10",
+		"114.0.5735.90",
+		"116.0.5845.96",
+	}
+	sortStringsDesc(versions)
+	want := []string{"116.0.5845.96", "115.0.5790.10", "115.0.5790.2", "114.0.5735.90"}
+	for i, v := range want {
+		if versions[i] != v {
+			t.Fatalf("sortStringsDesc = %v, want %v", versions, want)
+		}
+	}
+}

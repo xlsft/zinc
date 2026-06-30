@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"sort"
 	"strconv"
@@ -60,9 +61,20 @@ func (v Version) Less(other Version) bool {
 	return false
 }
 
-// fetchVersions downloads and parses the known-good versions list.
+// fetchVersions returns the known-good versions list, using a local cache when fresh.
 func fetchVersions() (versionsResponse, error) {
 	var empty versionsResponse
+
+	if !versionsCacheExpired() {
+		raw, err := readVersionsCache()
+		if err == nil {
+			var data versionsResponse
+			if err := json.Unmarshal(raw, &data); err == nil {
+				return data, nil
+			}
+		}
+	}
+
 	resp, err := http.Get(versionsURL)
 	if err != nil {
 		return empty, fmt.Errorf("failed to fetch versions list: %w", err)
@@ -71,10 +83,18 @@ func fetchVersions() (versionsResponse, error) {
 	if resp.StatusCode != http.StatusOK {
 		return empty, fmt.Errorf("versions list returned status %d", resp.StatusCode)
 	}
+
+	raw, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return empty, fmt.Errorf("failed to read versions list: %w", err)
+	}
+
 	var data versionsResponse
-	if err := json.NewDecoder(resp.Body).Decode(&data); err != nil {
+	if err := json.Unmarshal(raw, &data); err != nil {
 		return empty, fmt.Errorf("failed to parse versions list: %w", err)
 	}
+
+	_ = writeVersionsCache(raw)
 	return data, nil
 }
 
@@ -136,12 +156,32 @@ func latestPrefix(entries []versionEntry, prefix string) (string, error) {
 		return "", fmt.Errorf("no version found with prefix %q", prefix)
 	}
 	// Prefer the highest version.
-	sort.Slice(matches, func(i, j int) bool {
-		vi, _ := parseVersion(matches[i].Version)
-		vj, _ := parseVersion(matches[j].Version)
-		return vj.Less(vi) // descending
-	})
+	sortVersionsDesc(matches)
 	return matches[0].Version, nil
+}
+
+// sortVersionsDesc sorts version entries from newest to oldest.
+func sortVersionsDesc(entries []versionEntry) {
+	sort.Slice(entries, func(i, j int) bool {
+		vi, ei := parseVersion(entries[i].Version)
+		vj, ej := parseVersion(entries[j].Version)
+		if ei != nil || ej != nil {
+			return entries[i].Version > entries[j].Version
+		}
+		return vj.Less(vi)
+	})
+}
+
+// sortStringsDesc sorts version strings from newest to oldest.
+func sortStringsDesc(versions []string) {
+	sort.Slice(versions, func(i, j int) bool {
+		vi, ei := parseVersion(versions[i])
+		vj, ej := parseVersion(versions[j])
+		if ei != nil || ej != nil {
+			return versions[i] > versions[j]
+		}
+		return vj.Less(vi)
+	})
 }
 
 // cmdList prints available installable versions, optionally filtered by prefix.
@@ -157,19 +197,21 @@ func cmdList(prefix string) error {
 			versions = append(versions, e.Version)
 		}
 	}
-	sort.Strings(versions)
 
 	if len(versions) == 0 {
-		fmt.Printf("No installable versions found")
+		msg := "No installable versions found"
 		if prefix != "" {
-			fmt.Printf(" with prefix %q", prefix)
+			msg += fmt.Sprintf(" with prefix %q", prefix)
 		}
-		fmt.Println()
-		return nil
+		return printPaged(msg + "\n")
 	}
 
+	sortStringsDesc(versions)
+
+	var b strings.Builder
 	for _, v := range versions {
-		fmt.Println(v)
+		b.WriteString(v)
+		b.WriteByte('\n')
 	}
-	return nil
+	return printPaged(b.String())
 }

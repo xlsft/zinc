@@ -16,6 +16,47 @@ fail() {
     exit 1
 }
 
+as_root() {
+    if [ "$(id -u)" -eq 0 ]; then
+        "$@"
+    elif command -v sudo >/dev/null 2>&1; then
+        sudo "$@"
+    else
+        "$@"
+    fi
+}
+
+ensure_less() {
+    if command -v less >/dev/null 2>&1; then
+        return
+    fi
+
+    log "less not found; trying to install it..."
+
+    if command -v apt-get >/dev/null 2>&1; then
+        as_root apt-get update -qq
+        as_root apt-get install -y less
+    elif command -v apt >/dev/null 2>&1; then
+        as_root apt update -qq
+        as_root apt install -y less
+    elif command -v dnf >/dev/null 2>&1; then
+        as_root dnf install -y less
+    elif command -v yum >/dev/null 2>&1; then
+        as_root yum install -y less
+    elif command -v apk >/dev/null 2>&1; then
+        as_root apk add --no-cache less
+    elif command -v pacman >/dev/null 2>&1; then
+        as_root pacman -Sy --noconfirm less
+    elif command -v zypper >/dev/null 2>&1; then
+        as_root zypper install -y less
+    elif command -v brew >/dev/null 2>&1; then
+        brew install less
+    else
+        log "Could not find a package manager to install less."
+        log "Install 'less' manually for paged version lists."
+    fi
+}
+
 detect_platform() {
     local os arch
     os=$(uname -s)
@@ -163,6 +204,7 @@ main() {
     detect_platform
     log "Installing zinc for ${OS}/${ARCH} into ${INSTALL_DIR}"
 
+    ensure_less
     ensure_go
     install_source
 

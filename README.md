@@ -23,7 +23,7 @@ The binary is installed into `~/.local/bin` by default. To use a different direc
 curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | INSTALL_DIR=/usr/local/bin bash
 ```
 
-`install.sh` downloads Go automatically if it is missing or too old, then builds `zinc` for your platform.
+`install.sh` downloads Go automatically if it is missing or too old, builds `zinc` for your platform, and installs `less` if it is not present (needed for paged `zinc list`).
 
 ## Build from source
 
@@ -49,6 +49,8 @@ zinc cache prune              # remove everything from the cache
 - `149.0.7827.196` — exact version.
 - `115` — the latest version starting with `115`.
 
+`zinc list` prints versions from newest to oldest and pipes the output through `less` when available.
+
 ### Examples
 
 ```bash
@@ -62,6 +64,6 @@ zinc run latest https://example.com
 
 ## Cache
 
-All versions are stored in `~/.zinc/cache/<version>/`.
-
-Pressing `Ctrl+C` (`SIGINT`) terminates the running Chrome process, but the cached files are kept.
+- Downloaded Chrome versions live in `~/.zinc/cache/<version>/`.
+- The installable versions list is cached in `~/.zinc/versions.json` for 1 hour.
+- Pressing `Ctrl+C` (`SIGINT`) terminates the running Chrome process, but the cached files are kept.
