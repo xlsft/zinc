@@ -1,4 +1,4 @@
-# zinc
+# @xlsft/zinc
 
 A Chrome version manager written in Go.
 
