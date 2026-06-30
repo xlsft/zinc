@@ -11,6 +11,11 @@ func main() {
 		os.Exit(1)
 	}
 
+	if os.Args[1] == "--version" || os.Args[1] == "-v" {
+		fmt.Println("zinc", appVersion)
+		os.Exit(0)
+	}
+
 	switch os.Args[1] {
 	case "install":
 		if len(os.Args) < 3 {
@@ -76,6 +81,9 @@ Usage:
   zinc list [prefix]       List installable versions (optionally filtered by prefix)
   zinc cache list          List downloaded versions
   zinc cache prune         Remove all downloaded versions
+
+Flags:
+  -v, --version            Print zinc version
 
 Version can be:
   latest                   The newest available version

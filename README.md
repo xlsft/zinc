@@ -41,6 +41,7 @@ zinc run <version> [args...]  # download if needed and run
 zinc list [prefix]            # list installable versions
 zinc cache list               # list downloaded versions
 zinc cache prune              # remove everything from the cache
+zinc -v, zinc --version       # print zinc version
 ```
 
 ### Version format

@@ -10,6 +10,8 @@ import (
 	"strings"
 )
 
+const appVersion = "0.2.0"
+
 const versionsURL = "https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json"
 
 // platformDownload describes one download artifact.
