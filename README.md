@@ -36,13 +36,13 @@ go build -o zinc .
 ## Usage
 
 ```
-zinc install <version>        # download Chrome into the cache
-zinc run <version> [args...]  # download if needed and run
-zinc run -c <version>         # run only from the cache, never download
-zinc list [prefix]            # list installable versions
-zinc cache list               # list downloaded versions
-zinc cache prune              # remove everything from the cache
-zinc -v, zinc --version       # print zinc version
+zinc install <version>          # download Chrome into the cache
+zinc run <version> [args...]    # download if needed and run
+zinc run -c, --cache <version>  # run only from the cache, never download
+zinc list [prefix]              # list installable versions
+zinc cache list                 # list downloaded versions
+zinc cache prune                # remove everything from the cache
+zinc -v, zinc --version         # print zinc version
 ```
 
 `zinc run` flags:
@@ -66,7 +66,7 @@ zinc install 115
 
 zinc run 115 --version
 zinc run latest https://example.com
-zinc run -c 115 --headless --version
+zinc run -c 115 --version
 ```
 
 ## Cache
