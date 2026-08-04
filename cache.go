@@ -94,14 +94,15 @@ func isCached(version string) bool {
 	return err == nil
 }
 
-func cmdCacheList() error {
+// cachedVersions returns the versions fully downloaded in the cache.
+func cachedVersions() ([]string, error) {
 	root, err := cacheRoot()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
-		return fmt.Errorf("cannot read cache: %w", err)
+		return nil, fmt.Errorf("cannot read cache: %w", err)
 	}
 	var versions []string
 	for _, e := range entries {
@@ -113,6 +114,14 @@ func cmdCacheList() error {
 			continue
 		}
 		versions = append(versions, e.Name())
+	}
+	return versions, nil
+}
+
+func cmdCacheList() error {
+	versions, err := cachedVersions()
+	if err != nil {
+		return err
 	}
 	sort.Strings(versions)
 	if len(versions) == 0 {

@@ -27,11 +27,17 @@ func main() {
 			os.Exit(1)
 		}
 	case "run":
-		if len(os.Args) < 3 {
+		args := os.Args[2:]
+		cacheOnly := false
+		for len(args) > 0 && (args[0] == "--cache" || args[0] == "-c") {
+			cacheOnly = true
+			args = args[1:]
+		}
+		if len(args) < 1 {
 			printUsage()
 			os.Exit(1)
 		}
-		code, err := cmdRun(os.Args[2], os.Args[3:])
+		code, err := cmdRun(args[0], args[1:], cacheOnly)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "error:", err)
 			os.Exit(1)
@@ -77,12 +83,13 @@ func printUsage() {
 
 Usage:
   zinc install <version>   Download a Chrome version into ~/.zinc/cache
-  zinc run <version> [args...]  Download if needed and run a Chrome version
+  zinc run [--cache] <version> [args...]  Download if needed and run a Chrome version
   zinc list [prefix]       List installable versions (optionally filtered by prefix)
   zinc cache list          List downloaded versions
   zinc cache prune         Remove all downloaded versions
 
 Flags:
+  -c, --cache              run: only use a version already in the cache; never download
   -v, --version            Print zinc version
 
 Version can be:

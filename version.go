@@ -125,6 +125,46 @@ func resolveVersion(arg string) (string, error) {
 	return latestPrefix(data.Versions, arg)
 }
 
+// resolveCachedVersion turns a user version argument into an exact Chrome version,
+// looking only at versions already present in the cache (no network, no downloads).
+func resolveCachedVersion(arg string) (string, error) {
+	versions, err := cachedVersions()
+	if err != nil {
+		return "", err
+	}
+	if len(versions) == 0 {
+		return "", fmt.Errorf("cache is empty")
+	}
+
+	if arg == "latest" {
+		sortStringsDesc(versions)
+		return versions[0], nil
+	}
+
+	// Exact version requested.
+	if strings.Count(arg, ".") >= 2 {
+		for _, v := range versions {
+			if v == arg {
+				return v, nil
+			}
+		}
+		return "", fmt.Errorf("version %q not found in cache", arg)
+	}
+
+	// Prefix match among cached versions.
+	var matches []string
+	for _, v := range versions {
+		if strings.HasPrefix(v, arg) {
+			matches = append(matches, v)
+		}
+	}
+	if len(matches) == 0 {
+		return "", fmt.Errorf("no cached version found with prefix %q", arg)
+	}
+	sortStringsDesc(matches)
+	return matches[0], nil
+}
+
 func latestVersion(entries []versionEntry) (string, error) {
 	if len(entries) == 0 {
 		return "", fmt.Errorf("no versions available")

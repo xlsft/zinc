@@ -319,12 +319,18 @@ func cmdInstall(versionArg string) error {
 	return downloadAndExtract(version)
 }
 
-func cmdRun(versionArg string, args []string) (int, error) {
-	version, err := resolveVersion(versionArg)
+func cmdRun(versionArg string, args []string, cacheOnly bool) (int, error) {
+	var version string
+	var err error
+	if cacheOnly {
+		version, err = resolveCachedVersion(versionArg)
+	} else {
+		version, err = resolveVersion(versionArg)
+	}
 	if err != nil {
 		return 1, err
 	}
-	if !isCached(version) {
+	if !cacheOnly && !isCached(version) {
 		if err := downloadAndExtract(version); err != nil {
 			return 1, err
 		}
