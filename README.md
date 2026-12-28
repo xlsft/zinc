@@ -1,4 +1,4 @@
-<img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome versions, off the system. Go / macOS / Linux / Windows" width="100%">
+<img src="docs/assets/banner.svg" alt="@xlsft/zinc — Go / macOS / Linux / Windows" width="100%">
 
 A Chrome version manager written in Go.
 
