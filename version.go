@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-const appVersion = "0.3.0"
+const appVersion = "0.4.0"
 
 // Version represents a parsed Chrome version (major.minor.build.patch).
 type Version struct {
