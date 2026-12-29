@@ -18,7 +18,7 @@ zinc run firefox@stable https://example.com
 
 On Windows, Firefox requires 7-Zip with `7z` on your `PATH`.
 
-[Choose a version](#usage) · [Use an installed browser](#installed-browsers) · [Run offline](#cache-and-profiles) · [Build from source](#development)
+[Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#cache-and-profiles) · [Build from source](#development)
 
 ## Installation
 
@@ -62,45 +62,53 @@ Zinc downloads Firefox in English (en-US) starting with version 115, subject to 
 
 ## Usage
 
-```text
-zinc install <target>
-zinc run [-c | --cache] <target> [args...]
-zinc list [prefix | browser[@prefix]]
-zinc cache list
-zinc cache prune
-zinc -v, --version
-zinc -h, --help
-```
+**Chrome for Testing is the default browser.** `zinc run 155` is shorthand for `zinc run chrome@155`. For Firefox, use `firefox@<version>` or `firefox@<channel>`.
 
-Existing commands still select Chrome. Add a browser name and `@` to choose a browser explicitly.
+| Command | What it does |
+| --- | --- |
+| `zinc list` | List available Chrome builds for your platform, newest first. |
+| `zinc list firefox` | List Firefox releases, including Extended Support Releases (ESR). |
+| `zinc install <target>` | Download a build without launching it and print its executable path. |
+| `zinc run <target> [args...]` | Download the build if needed, then launch it with the supplied browser arguments. |
+| `zinc run -c <target> [args...]` | Run a cached build. `-c` is short for `--cache`. |
+| `zinc cache list` | Show downloaded builds. |
+| `zinc cache prune` | Delete all downloaded builds and keep their profiles. |
+| `zinc --help`, `zinc --version` | Show CLI help or the Zinc version. Short forms are `-h` and `-v`. |
+
+### Choose a version
+
+| Goal | Chrome for Testing | Firefox |
+| --- | --- | --- |
+| Follow a channel | `chrome@stable`, `chrome@beta`, `chrome@dev`, `chrome@canary` | `firefox@stable`, `firefox@esr` |
+| Get the highest available version | `chrome@latest` (may be Canary) | `firefox@latest` (regular releases) |
+| Get the newest match for a prefix | `chrome@155`, `chrome@155.0.8059` | `firefox@140` (regular releases) |
+| Pin an exact build | `chrome@155.0.8059.84` | `firefox@140.0`, `firefox@140.0.1`, `firefox@140.0esr` |
+
+Use `stable` for the current stable Chrome release. Use a full version to reproduce a bug on the same build across machines. For Firefox, `140.0` selects that exact release, while `140` can pick up patches.
+
+### Reproduce a bug on a specific build
+
+Find the builds available for your platform. If the list opens in `less`, press `q` to exit.
 
 ```sh
-zinc install latest
-zinc install 149.0.7827.196
-zinc run 115 --version
-zinc run -c 115 --version
-zinc run latest https://example.com
-zinc list 115.0.5790
-
-zinc install chrome@stable
-zinc run chrome@beta https://example.com
-zinc run -c chrome@stable --version
-
-zinc list firefox
-zinc list firefox@140
-zinc install firefox@esr
-zinc run firefox@140 --version
-zinc run --cache firefox@esr --version
+zinc list 155.0.8059
 ```
 
-| Browser | Version selection |
-| --- | --- |
-| Chrome for Testing | `latest` selects the highest available version, which may be Canary. Use `stable`, `beta`, `dev` or `canary` for a channel. Four components select an exact build. Shorter strings such as `115` and `115.0.5790` select the newest matching prefix. |
-| Firefox | `latest` and major prefixes select regular releases. Use `stable` or `esr` for the current release in each channel. Specify an exact version such as `140.0`, `140.0.1` or `140.0esr` to pin a build. |
+Copy a full version from the output and open your app in that build.
 
-`zinc list` prints newest first and uses `less` in a terminal when available. The Firefox list includes regular and ESR releases.
+```sh
+zinc run 155.0.8059.84 http://localhost:3000
+```
 
-Put `-c` or `--cache` before the target to prevent Zinc from contacting the network. In that mode `latest` and prefixes search only installed builds, including Firefox ESR. Named channels use the last successful installation or run through that channel. A missing build or unknown channel fails without starting a browser. Browser networking is independent of this flag.
+To check which build a channel resolves to without downloading the browser, run `zinc list chrome@stable` or `zinc list firefox@esr`. Zinc caches the version catalogs for one hour.
+
+### Pass flags to the browser
+
+Put Zinc options before the target and browser options after it. This command prints the page’s HTML without opening a window.
+
+```sh
+zinc run chrome@stable --headless --dump-dom https://example.com
+```
 
 ## Installed browsers
 
