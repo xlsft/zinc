@@ -104,8 +104,8 @@ func (a accessibility) print() {
 func a11yCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("a11y", &o)
-	threshold := f.String("fail-on", "", "exit 2 for minor, moderate, serious or critical violations and above")
-	scope := f.String("selector", "", "limit checks to a CSS selector")
+	threshold := f.String("fail-on", "", "Choose minor, moderate, serious or critical")
+	scope := f.String("selector", "", "Limit checks to matching elements")
 	if target == "" {
 		return showFlags(f)
 	}

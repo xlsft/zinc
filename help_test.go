@@ -72,3 +72,29 @@ func TestBrowserHelp(t *testing.T) {
 		t.Error("cached run should show run options")
 	}
 }
+
+func TestAuditHelp(t *testing.T) {
+	testHome(t)
+	for name := range audits {
+		t.Run(name, func(t *testing.T) {
+			got := captureHelp(t, 0, name, "--help")
+			if !strings.HasPrefix(got, "zinc "+name+" ") || !strings.Contains(got, "\nExamples\n  zinc "+name+" ") {
+				t.Error("missing usage or examples")
+			}
+			if got != captureHelp(t, 0, name, "-h") || got != captureHelp(t, 0, name, "example.com", "--help") {
+				t.Error("help depends on argument position or spelling")
+			}
+			if strings.Contains(got, "Other options") {
+				t.Error("assign new flags to a help section")
+			}
+			for _, want := range []string{"--browser <target>", "[chrome@stable]", "--timeout <duration>", "--json", "-o <"} {
+				if !strings.Contains(got, want) {
+					t.Errorf("missing %s", want)
+				}
+			}
+		})
+	}
+	if captureHelp(t, 0, "lighthouse", "install", "--help") != captureHelp(t, 0, "lighthouse", "-h") {
+		t.Error("missing Lighthouse setup help")
+	}
+}

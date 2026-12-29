@@ -104,11 +104,11 @@ func render(r report) ([]byte, error) {
 func reportCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("report", &o)
-	open := f.Bool("open", false, "open the finished dashboard")
-	lh := f.Bool("lighthouse", false, "include both desktop and mobile Lighthouse profiles")
-	field := f.Bool("field", false, "use CrUX with CRUX_API_KEY or public PageSpeed without a key")
-	fieldFile := f.String("field-file", "", "include an existing field.json snapshot for this URL")
-	runs := f.Int("runs", 1, "odd Lighthouse run count per device (1–15)")
+	open := f.Bool("open", false, "Open the HTML report")
+	lh := f.Bool("lighthouse", false, "Run Lighthouse on desktop and mobile")
+	field := f.Bool("field", false, "Request real-user metrics for this URL")
+	fieldFile := f.String("field-file", "", "Use a saved field.json instead of --field")
+	runs := f.Int("runs", 1, "Odd run count per device, 1 to 15")
 	if target == "" {
 		return showFlags(f)
 	}

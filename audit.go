@@ -24,17 +24,17 @@ type options struct {
 }
 
 func (o *options) flags(f *flag.FlagSet) {
-	f.StringVar(&o.browser, "browser", "chrome@stable", "Chrome or Firefox target, chromium@system or edge@system")
-	f.BoolVar(&o.cached, "cache", false, "require a cached browser")
-	f.BoolVar(&o.mobile, "mobile", false, "emulate a mobile viewport in Chromium")
-	f.BoolVar(&o.dark, "dark", false, "prefer dark colors in Chromium")
-	f.IntVar(&o.width, "width", 0, "viewport width in CSS pixels")
-	f.IntVar(&o.height, "height", 0, "viewport height in CSS pixels")
-	f.StringVar(&o.wait, "wait", "", "wait for a CSS selector")
-	f.IntVar(&o.delay, "delay", 300, "settle time after load in milliseconds")
-	f.DurationVar(&o.timeout, "timeout", 60*time.Second, "time limit per page, e.g. 30s")
-	f.BoolVar(&o.json, "json", false, "write machine-readable JSON")
-	f.StringVar(&o.output, "o", "", "output path")
+	f.StringVar(&o.browser, "browser", "chrome@stable", "Browser target")
+	f.BoolVar(&o.cached, "cache", false, "Use a cached browser only")
+	f.BoolVar(&o.mobile, "mobile", false, "Emulate a phone in Chromium")
+	f.BoolVar(&o.dark, "dark", false, "Request dark mode in Chromium")
+	f.IntVar(&o.width, "width", 0, "Viewport width")
+	f.IntVar(&o.height, "height", 0, "Viewport height")
+	f.StringVar(&o.wait, "wait", "", "Wait for a matching element")
+	f.IntVar(&o.delay, "delay", 300, "Pause before measuring")
+	f.DurationVar(&o.timeout, "timeout", 60*time.Second, "Time limit per page")
+	f.BoolVar(&o.json, "json", false, "Print JSON to stdout")
+	f.StringVar(&o.output, "o", "", "Write JSON to a file")
 }
 
 func (o *options) parse(f *flag.FlagSet, args []string) error {
@@ -97,14 +97,7 @@ func auditCLI(name string, args []string) (int, error) {
 		return 1, fmt.Errorf("missing URL, see zinc %s --help", name)
 	}
 	if help(args[0]) || help(args[len(args)-1]) {
-		switch name {
-		case "compare":
-			fmt.Println("Usage: zinc compare <a> <b> [options]")
-		case "lighthouse":
-			fmt.Println("Setup: zinc lighthouse install\nUsage: zinc lighthouse <url> [options]")
-		default:
-			fmt.Printf("Usage: zinc %s <url> [options]\n", name)
-		}
+		printHelp(func(h *helpPage) { h.auditIntro(name) })
 		return audits[name]("", nil)
 	}
 	if name == "lighthouse" && len(args) == 1 && args[0] == "install" {
@@ -125,11 +118,6 @@ func flags(name string, o *options) *flag.FlagSet {
 	f.SetOutput(io.Discard)
 	o.flags(f)
 	return f
-}
-func showFlags(f *flag.FlagSet) (int, error) {
-	f.SetOutput(os.Stdout)
-	f.PrintDefaults()
-	return 0, nil
 }
 
 type page struct {
