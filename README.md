@@ -1,47 +1,64 @@
 <img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome, Chromium, Firefox, Edge and Safari · Go / macOS / Linux / Windows" width="100%">
 
-A browser version manager written in Go.
+**Zinc** is a CLI for testing a site across browser versions. Run a specific Chrome for Testing or Firefox build with its own profile, or open the same page in an installed Chromium, Edge or Safari.
 
-Zinc downloads Chrome for Testing and Firefox into `~/.zinc/cache`. You can also launch an installed Chromium, Microsoft Edge, Safari or Safari Technology Preview.
+## Quick start
 
-## Supported platforms
+[Install Zinc](#installation), then open a page in Chrome Stable.
 
-- macOS Intel (`darwin/amd64`)
-- macOS Apple Silicon (`darwin/arm64`)
-- Linux x64 and ARM64 (`linux/amd64`, `linux/arm64`)
-- Windows x64 (`windows/amd64`)
+```sh
+zinc run chrome@stable https://example.com
+```
 
-Firefox packages are en-US, starting at version 115. Linux ARM64 requires Firefox 136+ or Chrome for Testing 153.0.8001.0+. Install 7-Zip and put `7z` on PATH for Firefox on Windows. On Linux the browsers require their usual system libraries.
+Zinc downloads the browser on the first run and reuses the build until the channel changes. Replace the URL with your app’s address. To compare the same page in Firefox, run this in a second terminal.
+
+```sh
+zinc run firefox@stable https://example.com
+```
+
+On Windows, Firefox requires 7-Zip with `7z` on your `PATH`.
+
+[Choose a version](#usage) · [Use an installed browser](#installed-browsers) · [Run offline](#cache-and-profiles) · [Build from source](#development)
 
 ## Installation
 
-Choose one method. All three install a prebuilt [Zinc release](https://github.com/xlsft/zinc/releases) and verify its SHA-256 checksum.
+Choose one installer. Each verifies the SHA-256 checksum of the [Zinc release](https://github.com/xlsft/zinc/releases).
 
-### Homebrew · macOS
+### macOS · Homebrew
 
 ```sh
 brew install --cask xlsft/tap/zinc
 ```
 
-Update with `brew upgrade --cask xlsft/tap/zinc`.
-
-### curl · macOS and Linux
+### macOS and Linux · curl
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | bash
 ```
 
-Zinc installs to `~/.local/bin`. Add this directory to your `PATH` if needed. To change the destination, replace `| bash` with `| INSTALL_DIR=/your/bin bash`.
+The script installs Zinc in `~/.local/bin`. If your shell can’t find `zinc`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and reopen the terminal. For a custom directory, replace `| bash` with `| INSTALL_DIR=/your/bin bash`.
 
-### PowerShell · Windows x64
+### Windows x64 · PowerShell
 
 ```powershell
 irm https://raw.githubusercontent.com/xlsft/zinc/main/install.ps1 | iex
 ```
 
-Zinc installs to `%LOCALAPPDATA%\Programs\Zinc\bin` and adds it to your user and current session `PATH`. Set `$env:INSTALL_DIR` before running the command to use a custom directory for the current session without changing your user `PATH`.
+The script adds `%LOCALAPPDATA%\Programs\Zinc\bin` to your user `PATH` and the current PowerShell session. If you set `$env:INSTALL_DIR` first, the script installs there and updates `PATH` only for this session.
 
-Run `zinc --version` to verify the installation. To update a script installation, repeat the same command you used to install Zinc.
+### Verify and update
+
+Run `zinc --version` to check the installation. To update, run `brew upgrade --cask xlsft/tap/zinc` or repeat the curl or PowerShell command you used to install Zinc.
+
+## Supported platforms
+
+| Platform | Zinc builds | Browser requirements |
+| --- | --- | --- |
+| macOS | Apple Silicon, Intel | Safari and Safari Technology Preview are macOS-only. |
+| Linux | x64, ARM64 | Install the browser’s runtime libraries. ARM64 requires Chrome for Testing 153.0.8001.0+ or Firefox 136+. |
+| Windows | x64 | Firefox requires 7-Zip with `7z` on `PATH`. |
+
+Zinc downloads Firefox in English (en-US) starting with version 115, subject to the Linux ARM64 minimum above.
 
 ## Usage
 
