@@ -73,58 +73,46 @@ type collectionDate struct{ Year, Month, Day int }
 func (d collectionDate) String() string { return fmt.Sprintf("%04d-%02d-%02d", d.Year, d.Month, d.Day) }
 
 func collectField(endpoint, target, key string) (fieldSnapshot, error) {
-	var result fieldSnapshot
+	u, err := fieldURL(target)
+	if err != nil {
+		return fieldSnapshot{}, err
+	}
+	source := "Google CrUX API"
 	if key == "" {
-		return result, errors.New("set CRUX_API_KEY for --field, or supply --field-file")
+		source = "PageSpeed Insights / CrUX"
 	}
-	u, err := url.Parse(target)
-	if err != nil || u.Hostname() == "" {
-		return result, errors.New("invalid field URL")
+	out := fieldSnapshot{URL: u.String(), Source: source}
+	var origins []fieldRecord
+	var problem error
+	for _, device := range []string{"DESKTOP", "PHONE"} {
+		result, err := fetchField(endpoint, key, "url", out.URL, device)
+		if err != nil && !errors.Is(err, errNoField) {
+			problem = err
+			break
+		}
+		out.Records = append(out.Records, fieldRecord{Scope: "url", Device: device, Period: result.periodLabel(), Metrics: result.Metrics})
+		origin := fieldRecord{Scope: "origin", Device: device, Metrics: result.Origin}
+		if key != "" {
+			result, err = fetchField(endpoint, key, "origin", u.Scheme+"://"+u.Host, device)
+			if err != nil && !errors.Is(err, errNoField) {
+				problem = err
+				break
+			}
+			origin.Metrics = result.Metrics
+			origin.Period = result.periodLabel()
+		}
+		origins = append(origins, origin)
 	}
-	u.Fragment = ""
-	target = u.String()
-	result.URL = target
-	result.Source = "Google CrUX API"
-	for _, scope := range []string{"url", "origin"} {
-		for _, device := range []string{"DESKTOP", "PHONE"} {
-			value := target
-			if scope == "origin" {
-				value = u.Scheme + "://" + u.Host
-			}
-			row := fieldRecord{Scope: scope, Device: device, Metrics: map[string]distribution{}}
-			data, err := queryCrUX(endpoint, key, scope, value, device)
-			if errors.Is(err, errNoField) {
-				result.Records = append(result.Records, row)
-				continue
-			}
-			if err != nil {
-				return fieldSnapshot{}, err
-			}
-			var period struct{ FirstDate, LastDate collectionDate }
-			if json.Unmarshal(data.Record.CollectionPeriod, &period) == nil && period.FirstDate.Year > 0 {
-				row.Period = fmt.Sprintf("%s – %s", period.FirstDate, period.LastDate)
-			}
-			for _, metric := range fieldMetrics {
-				m, ok := data.Record.Metrics[metric.id]
-				if !ok || m.Percentiles.P75 == "" {
-					continue
-				}
-				n, e := m.Percentiles.P75.Float64()
-				if e != nil {
-					return fieldSnapshot{}, e
-				}
-				v := distribution{P75: &n}
-				if len(m.Histogram) == 3 {
-					for _, bin := range m.Histogram {
-						v.Shares = append(v.Shares, bin.Density)
-					}
-				}
-				row.Metrics[metric.name] = v
-			}
-			result.Records = append(result.Records, row)
+	out.Records = append(out.Records, origins...)
+	for _, r := range out.Records {
+		if len(r.Metrics) > 0 {
+			return out, problem
 		}
 	}
-	return result, nil
+	if problem != nil {
+		return fieldSnapshot{}, problem
+	}
+	return fieldSnapshot{}, errNoField
 }
 
 func readField(path, target string) (fieldSnapshot, error) {
