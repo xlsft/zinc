@@ -18,7 +18,7 @@ zinc run firefox@stable https://example.com
 
 On Windows, Firefox requires 7-Zip with `7z` on your `PATH`.
 
-[Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#cache-and-profiles) · [Build from source](#development)
+[Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#development)
 
 ## Installation
 
@@ -131,11 +131,35 @@ Safari accepts HTTP(S) URLs or `--version`. Zinc hands the URLs to macOS and exi
 
 ## Cache and profiles
 
-- New downloads live under `~/.zinc/cache/<browser>/<os>-<arch>/<version>/`. Zinc also reads existing Chrome installs from `~/.zinc/cache/<version>/`.
-- Catalogs under `~/.zinc/` refresh after one hour. Firefox downloads are checked against Mozilla's SHA-512 sums.
-- Chrome and Firefox use separate profiles under `~/.zinc/profiles/<browser>/<version>/`. Pass `--user-data-dir=PATH` for Chrome or `--profile PATH` for Firefox to use your own. For parallel runs of the same version, supply distinct directories.
-- `zinc cache list` keeps bare Chrome versions and prefixes Firefox entries with `firefox@`. `zinc cache prune` removes all downloaded builds and channel selections while preserving profiles and system installations. It refuses to run while Zinc is installing or running a managed browser.
-- Ctrl+C forwards the interrupt to the launched process on Unix and stops it on Windows. Cached builds remain installed.
+### Run offline
+
+Download a browser while connected, then use `--cache` to launch it without checking for updates. For example, prepare Firefox ESR for a local app.
+
+```sh
+zinc install firefox@esr
+zinc cache list
+zinc run --cache firefox@esr http://localhost:3000
+```
+
+`--cache` stops Zinc from making network requests. The browser controls its own network access.
+
+- **Channels** such as `firefox@esr` use the last build installed or run through that channel.
+- **Prefixes and `latest`** select the newest matching cached build, including Firefox ESR.
+- **Exact versions** must be present in `zinc cache list`. Copy a line directly into `zinc run -c <target>`. Chrome entries are plain version numbers.
+
+If no build matches, run `zinc install <target>` online first.
+
+### Keep sessions separate
+
+Chrome and Firefox reuse a profile for each browser version in `~/.zinc/profiles/<browser>/<version>/`. Zinc creates a separate profile for each of Edge and Chromium. Safari uses your existing profile.
+
+To run two instances of the same build in parallel, give each a different profile directory. Use `--user-data-dir=PATH` for Chrome, Edge or Chromium and `--profile PATH` for Firefox.
+
+### Free up disk space
+
+`zinc cache list` shows the downloaded builds in `~/.zinc/cache/`. Run `zinc cache prune` to remove **all downloaded builds and saved channel selections**. Your profiles and system browsers stay in place.
+
+If Zinc reports `cache in use`, wait for downloads to finish and close browsers launched from the cache. Ctrl+C forwards the interrupt on Unix and stops the browser process on Windows.
 
 ## Development
 
