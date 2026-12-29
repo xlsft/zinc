@@ -3,276 +3,118 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline'">
 <title>Zinc · {{.Metrics.URL}}</title>
 <style>
-* {box-sizing:border-box}
-:root {
-  color-scheme:dark;
-  --bg:#000; --ink:#fff; --muted:#adadad; --line:#404040; --grid:#262626;
-  --accent:#2b7fff; --blue:#60a5ff; --rose:#ff637e; --orange:#ff9500;
-  --green:#00d6a3; --cyan:#00d6f4; --purple:#be8aff;
-  --pad:32px;
+@font-face {
+  font-family: Report;
+  src: url("data:font/woff2;base64,{{font}}") format("woff2");
+  font-weight: 200 700;
 }
-:root:has(#light:checked) {
-  color-scheme:light;
-  --bg:#fff; --ink:#000; --muted:#595959; --line:#c2c2c2; --grid:#e5e5e5;
-  --blue:#155bd4; --rose:#c70036; --orange:#a04300;
-  --green:#007658; --cyan:#006e85; --purple:#7627c7;
-}
+:root {--text:#fff; --muted:#b3b3b3; --line:#404040; --alert:#ff637e; --bg:#000}
 body {
-  margin:0; background:var(--bg); color:var(--ink);
-  font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;
-  font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+  margin:0 auto; max-width:1080px; padding:32px;
+  color:var(--text); background:var(--bg);
+  font:400 14px/1.55 "Cascadia Code Variable","Cascadia Code",Report,monospace;
+  font-variant-ligatures:none; overflow-wrap:anywhere;
 }
-::selection {color:#fff; background:#155bd4}
-h1,h2,p,figure,dl,dd {margin:0}
-a {color:inherit; text-decoration:none}
-button,label,summary {cursor:pointer}
-button {font:inherit; background:var(--bg); color:inherit; padding:0; border:0}
-:focus-visible,.switch:has(:focus-visible) {outline:2px solid var(--blue); outline-offset:4px}
-svg {display:block; flex:none; width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round}
-header,.brand,nav,.switch,.intro,.jump,dt,.heading,summary,.log,.close {display:flex; align-items:center}
-header {height:54px; padding:0 var(--pad); gap:24px}
-.brand {gap:9px; font-weight:720; font-size:19px; letter-spacing:-.04em; margin-right:auto}
-.brand svg {fill:var(--accent); stroke:none; width:27px}
-.brand span {color:var(--muted); font-size:15px; font-weight:450; letter-spacing:0; margin-left:4px}
-nav {gap:24px; font-size:14px; color:var(--muted)}
-nav a:hover,.back:hover {color:var(--blue)}
-.switch,.close {width:34px; height:34px; justify-content:center; border:1px solid var(--line); position:relative}
-.switch input {position:absolute; opacity:0; inset:0; margin:0; cursor:pointer}
-.switch:has(:checked) .sun,.switch:not(:has(:checked)) .moon {display:none}
-.switch:hover,.close:hover {border-color:var(--ink)}
-main,footer {width:min(1136px,100% - 2 * var(--pad)); margin:auto}
-main {border:1px solid var(--line); margin-top:48px}
-.intro>div {min-width:0}
-.intro,.heading {justify-content:space-between; gap:16px; padding:24px var(--pad); border-bottom:1px solid var(--line)}
-h1 {font-size:clamp(21px,2.2vw,30px); font-weight:650; line-height:1.25; letter-spacing:-.035em}
-.intro p {margin-top:6px; color:var(--muted); font-size:14px}
-.jump {background:var(--accent); color:#000; gap:14px; padding:10px 15px; font-weight:600; flex:none}
-.jump:hover {background:#64a6ff}
-.overview {display:grid; grid-template-columns:55% 45%}
-.shots {display:grid; grid-template-columns:minmax(0,3.46fr) minmax(0,1fr); align-items:center; gap:20px; padding:var(--pad); border-right:1px solid var(--line);
-  background-image:linear-gradient(var(--grid) 1px, transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
-  background-size:24px 24px; background-position:center}
-figure {position:relative}
-.zoom {position:absolute; inset:0; width:100%; background:transparent; cursor:zoom-in}
-.zoom:hover {outline:1px solid var(--blue)}
-figcaption {width:fit-content; font-size:13px; color:var(--muted); padding:1px 6px; margin:8px auto 0; background:var(--bg)}
-[popover] {padding:0; border:1px solid var(--line); background:var(--bg); color:var(--ink)}
-/* Reuse the same embedded image for the thumbnail and its full-size preview. */
-[popover]:not(:popover-open) {display:block; position:static; width:100%; margin:0; overflow:hidden}
-[popover]:not(:popover-open) .heading {display:none}
-[popover]:not(:popover-open) img {width:100%; max-height:440px; object-fit:contain}
-[popover]:popover-open {max-width:95vw; max-height:95vh}
-[popover]::backdrop {background:#000d}
-[popover] img {display:block; max-width:100%}
-[popover] .heading {padding:8px 12px; position:sticky; top:0; background:var(--bg)}
-.performance {margin:var(--pad); border:1px solid var(--line); align-self:center; padding:0 24px 17px; min-width:0}
-.performance h2 {display:table; margin:-14px 0 10px -8px; padding:0 8px; font-size:17px; color:var(--blue); background:var(--bg)}
-dl>div {display:flex; align-items:baseline; justify-content:space-between; gap:12px; padding:5px 0}
-dt {gap:12px}
-dt svg {color:var(--tone)}
-dd {font-weight:600; white-space:nowrap}
-dl>div:nth-child(1) {--tone:var(--rose)}
-dl>div:nth-child(2) {--tone:var(--orange)}
-dl>div:nth-child(3) {--tone:var(--green)}
-dl>div:nth-child(4) {--tone:var(--cyan)}
-dl>div:nth-child(5) {--tone:var(--blue)}
-dl>div:nth-child(6) {--tone:var(--purple)}
-.transfer,.scores {display:grid; grid-template-columns:repeat(5,minmax(0,1fr))}
-.transfer {border-top:1px solid var(--line)}
-.transfer div,.scores div {padding:20px var(--pad); min-width:0; display:block}
-.transfer div+div,.scores div+div {border-left:1px solid var(--line)}
-.transfer dt,.scores dt {color:var(--muted); font-size:14px}
-.transfer dd {font-size:20px; letter-spacing:-.02em}
-.block {border-top:8px solid var(--line)}
-.heading {padding-block:19px}
-h2 {font-size:21px; letter-spacing:-.02em}
-.heading p,.back,.count {color:var(--muted); font-size:14px}
-.scores {grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
-.scores dd {font-size:32px; letter-spacing:-.04em; margin-top:3px; line-height:1.15}
-.good {--tone:var(--green)}
-.fair {--tone:var(--orange)}
-.poor {--tone:var(--rose)}
-progress {display:block; margin-top:10px; width:100%; height:5px; appearance:none; border:none; background:var(--line); color:var(--tone)}
-progress::-webkit-progress-bar {background:var(--line)}
-progress::-webkit-progress-value {background:var(--tone)}
-progress::-moz-progress-bar {background:var(--tone)}
-details+details,.log+.log {border-top:1px solid var(--line)}
-summary,.log,.empty {gap:16px; padding:17px var(--pad)}
-summary {list-style:none; font-weight:550}
-summary::-webkit-details-marker {display:none}
-summary:hover {color:var(--blue)}
-summary svg {margin-left:auto}
-details[open] summary svg {transform:rotate(180deg)}
-.kind {color:var(--rose); font-weight:600; min-width:84px; text-transform:capitalize}
-.kind[data-level="moderate"],.kind[data-level="warning"],.kind[data-level="review"] {color:var(--orange)}
-.kind[data-level="minor"],.kind[data-level="info"],.kind[data-level="log"] {color:var(--cyan)}
-.node {padding:0 var(--pad) 18px; color:var(--muted); white-space:pre-line}
-.node b {display:block; color:var(--ink); margin-bottom:5px}
-.log {align-items:baseline}
-.empty {color:var(--muted)}
-footer {display:flex; justify-content:space-between; padding:24px 0 44px; color:var(--muted); font-size:14px}
-@media(max-width:1050px) {
-  :root {--pad:22px}
-  .overview {grid-template-columns:52% 48%}
-  .scores {grid-template-columns:repeat(5,minmax(0,1fr))}
-  .scores dt {min-height:3em}
-}
-@media(max-width:820px) {
-  :root {--pad:18px}
-  main {margin-top:20px}
-  nav {display:none}
-  .overview {display:block}
-  .shots {border-right:0; border-bottom:1px solid var(--line); gap:12px}
-  .performance {margin-block:32px 22px; padding-inline:16px}
-  .intro,.heading {align-items:flex-start; flex-direction:column; gap:8px}
-  .jump {margin-top:6px}
-  .transfer,.scores {display:block; padding:10px var(--pad)}
-  .transfer div,.scores div {display:flex; padding:7px 0; align-items:center}
-  .transfer div+div,.scores div+div {border:0}
-  .transfer dd,.scores dd {font-size:16px; margin:0}
-  .scores dt {min-height:0}
-  .scores dd {display:flex; flex-direction:row-reverse; align-items:center; gap:14px}
-  progress {margin:0; width:clamp(32px,15vw,130px)}
-  .block {border-top-width:5px}
-  summary,.log {gap:10px}
-  .kind {min-width:0}
-  summary {display:grid; grid-template-columns:1fr auto}
-  summary .rule {grid-row:2; grid-column:1/-1}
-  summary svg {grid-column:2; grid-row:1}
-  .count {display:none}
-}
-@media(max-width:460px) {
-  :root {--pad:14px}
-  .shots {gap:8px}
-  dt {gap:7px; font-size:14px}
-  .performance {padding-inline:10px}
-  .performance dd {font-size:14px}
-  .intro p {font-size:13px; text-wrap:balance}
-  figcaption {padding-inline:2px}
+header {display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:22px; border-bottom:1px solid var(--line)}
+header svg {color:var(--text)}
+h1,h2,p,figure {margin:0}
+h1 {font-size:clamp(18px,2.2vw,24px); line-height:1.35; margin:28px 0 6px}
+h2,caption {font-size:16px; font-weight:700; text-align:left; padding-bottom:10px}
+header,p,figcaption,th {color:var(--muted)}
+section {margin-top:32px}
+.tables {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr)); gap:32px}
+table {border-collapse:collapse; width:100%; align-self:start}
+th,td {padding:7px 0; border-top:1px solid var(--line)}
+th {font-weight:400; text-align:left}
+td {padding-left:12px; text-align:right; white-space:nowrap}
+h2 {border-bottom:1px solid var(--line)}
+section>p,details {margin-top:10px}
+summary {cursor:pointer}
+summary:focus-visible {outline:2px solid #2b7fff}
+b {font-weight:600; color:var(--text)}
+.alert {color:var(--alert)}
+details p {white-space:pre-line; margin:8px 0 0 20px}
+.shots {display:grid; grid-template-columns:3.46fr 1fr; gap:24px; align-items:start}
+img {display:block; width:100%; height:auto}
+figcaption {margin-top:6px}
+@media(max-width:660px) {
+  body {padding:20px 16px; font-size:13px}
+  header svg {width:142px}
+  .shots {grid-template-columns:1fr}
+  .shots figure+figure {max-width:240px}
 }
 @media print {
-  :root {--bg:white; --ink:black; --line:#bbb; --muted:#444; --blue:#134aab; --rose:#aa1532; --orange:#994500; --grid:#eee}
-  main {width:100%; margin:0}
-  header,footer,.jump {display:none}
-  .block,.overview {break-inside:avoid}
+  :root {--text:#000; --muted:#333; --line:#ccc; --alert:#a01931; --bg:#fff}
+  body {padding:0; font-size:11px}
+  table,figure,details {break-inside:avoid}
 }
 </style>
 </head>
-<body id="top">
+<body>
 <header>
-  <div class="brand">
-    <svg aria-hidden="true" viewBox="0 0 27 18"><path d="M18 13.5 22.5 9 18 4.5 13.5 9V0h9L27 4.5v9L22.5 18h-9L9 13.5 4.5 18H0v-4.5L4.5 9 0 4.5V0h4.5Z"/></svg>
-    Zinc <span>Page report</span>
-  </div>
-  <nav aria-label="Report sections">
-    <a href="#performance">Performance</a>
-    {{if .Lighthouse.Categories}}<a href="#lighthouse">Lighthouse</a>{{end}}
-    <a href="#accessibility">Accessibility</a>
-    <a href="#diagnostics">Diagnostics</a>
-  </nav>
-  <label class="switch" title="Light theme">
-    <input id="light" type="checkbox" aria-label="Light theme">
-    <svg aria-hidden="true" class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
-    <svg aria-hidden="true" class="moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7.5 7.5 0 0 0 10 10Z"/></svg>
-  </label>
+  <svg role="img" aria-label="xlsft’s zinc" width="176" height="20" viewBox="0 0 1364 155"><path transform="scale(38.75)" fill="#2B7FFF" d="M0 2L2 0H6L4 2H3L1 4H0ZM3 4L5 2H6V3L5 4Z"/><g transform="translate(307 128) scale(.07333333 -.07333333)" fill="currentColor"><path transform="translate(0 0)" d="M81 0L520 592L796 1060L1119 1060L664 450L404 0ZM796 0L524 450L81 1060L404 1060L680 592L1119 0Z"/><path transform="translate(1200 0)" d="M758 -20Q558 -20 469.5 90Q381 200 381 442L381 1500L651 1500L651 452Q651 386 665 344Q679 302 719 282Q759 262 838 262Q926 262 1060 300L1091 22Q1006 0 927 -10Q848 -20 758 -20ZM81 1251L81 1500L399 1500L399 1251Z"/><path transform="translate(2400 0)" d="M518 -20Q397 -20 303.5 -12.5Q210 -5 139 10L171 269Q297 253 383 245Q469 237 518 237Q654 237 715 255.5Q776 274 776 315Q776 339 761 353Q746 367 713 377L368 477Q262 508 208.5 571.5Q155 635 155 742Q155 913 299 996.5Q443 1080 736 1080Q804 1080 877.5 1075Q951 1070 1033 1060L1004 809Q913 817 845 820Q777 823 730 823Q573 823 502.5 805.5Q432 788 432 748Q432 723 446.5 709.5Q461 696 492 687L789 605Q926 568 993.5 497.5Q1061 427 1061 314Q1061 145 927 62.5Q793 -20 518 -20Z"/><path transform="translate(3600 0)" d="M373 0L373 970Q373 1520 904 1520Q1027 1520 1141 1500L1115 1249Q1048 1257 996.5 1260Q945 1263 898 1263Q643 1263 643 980L643 0ZM51 617L51 849L1065 849L1065 617Z"/><path transform="translate(4800 0)" d="M825 -20Q551 -20 429 90Q307 200 307 442L307 580L577 580L577 468Q577 347 639.5 292Q702 237 845 237Q891 237 943.5 242.5Q996 248 1063 257L1087 4Q1021 -8 958.5 -14Q896 -20 825 -20ZM307 517L307 1380L577 1380L577 517ZM53 811L53 1060L1047 1060L1047 811Z"/><path transform="translate(6000 0)" d="M600 1068L275 1628L609 1628L846 1068Z"/><path transform="translate(7200 0)" d="M518 -20Q397 -20 303.5 -12.5Q210 -5 139 10L171 269Q297 253 383 245Q469 237 518 237Q654 237 715 255.5Q776 274 776 315Q776 339 761 353Q746 367 713 377L368 477Q262 508 208.5 571.5Q155 635 155 742Q155 913 299 996.5Q443 1080 736 1080Q804 1080 877.5 1075Q951 1070 1033 1060L1004 809Q913 817 845 820Q777 823 730 823Q573 823 502.5 805.5Q432 788 432 748Q432 723 446.5 709.5Q461 696 492 687L789 605Q926 568 993.5 497.5Q1061 427 1061 314Q1061 145 927 62.5Q793 -20 518 -20Z"/><path transform="translate(9600 0)" d="M373 111L164 233L820 945L1016 827ZM164 0L164 233L1036 233L1036 0ZM164 827L164 1060L1016 1060L1016 827Z"/><path transform="translate(10800 0)" d="M535 0L535 1000L805 1000L805 0ZM143 0L143 250L555 250L555 0ZM785 0L785 250L1119 250L1119 0ZM203 810L203 1060L805 1060L805 810ZM658 1203Q581 1203 533 1251Q485 1299 485 1376Q485 1453 533 1501Q581 1549 658 1549Q735 1549 783 1501Q831 1453 831 1376Q831 1299 783 1251Q735 1203 658 1203Z"/><path transform="translate(12000 0)" d="M778 0L778 623Q778 719 738.5 771Q699 823 626 823Q422 823 422 529L360 868L448 868Q463 975 521 1027.5Q579 1080 697 1080Q865 1080 957 978Q1049 876 1049 690L1049 0ZM151 0L151 1060L393 1060L422 836L422 0Z"/><path transform="translate(13200 0)" d="M724 -20Q435 -20 277 122.5Q119 265 119 532Q119 792 263 936Q407 1080 674 1080Q838 1080 955.5 1016Q1073 952 1122 835L926 679Q882 748 814.5 785.5Q747 823 666 823Q539 823 467.5 750Q396 677 396 542Q396 393 487.5 315Q579 237 748 237Q820 237 891.5 244Q963 251 1031 263L1059 10Q978 -8 892 -14Q806 -20 724 -20Z"/></g></svg>
+  <span>Page report</span>
 </header>
 <main>
-  <div class="intro">
-    <div>
-      <h1>{{.Metrics.URL}}</h1>
-      <p>{{browser .Metrics.Browser}}{{if ne .Metrics.Version "system"}} {{.Metrics.Version}}{{end}} · {{dimensions .Metrics.Viewport}} · Local measurement</p>
-    </div>
-    {{$total := .IssueCount}}
-    <a class="jump" href="{{if or .Audit.Violations .Audit.Incomplete}}#accessibility{{else}}#diagnostics{{end}}">
-      {{if $total}}Review {{$total}} issue{{if ne $total 1}}s{{end}}{{else}}View findings{{end}}
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
-    </a>
-  </div>
-  <div class="overview">
-    <section class="shots" aria-label="Page previews">
-      <figure>
-        <button class="zoom" popovertarget="desktop" aria-label="Enlarge desktop screenshot"></button>
-        <div id="desktop" popover>
-          <div class="heading">Desktop · {{dimensions .Metrics.Viewport}}<button class="close" popovertarget="desktop" popovertargetaction="hide" aria-label="Close desktop preview">✕</button></div>
-          <img alt="Desktop capture" src="data:image/png;base64,{{.Desktop}}">
-        </div>
-        <figcaption>Desktop</figcaption>
-      </figure>
-      <figure>
-        <button class="zoom" popovertarget="mobile" aria-label="Enlarge mobile screenshot"></button>
-        <div id="mobile" popover>
-          <div class="heading">Mobile · 390 × 844<button class="close" popovertarget="mobile" popovertargetaction="hide" aria-label="Close mobile preview">✕</button></div>
-          <img alt="Mobile capture" src="data:image/png;base64,{{.Mobile}}">
-        </div>
-        <figcaption>Mobile</figcaption>
-      </figure>
-    </section>
-    {{with .Metrics}}
-    <section class="performance" id="performance">
-      <h2>Performance</h2>
-      <dl>
-        <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Time to first byte</dt><dd>{{printf "%.0f" .TTFB}} ms</dd></div>
-        <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 2 4 14h7l-1 8 10-13h-7Z"/></svg>First contentful paint</dt><dd>{{value .FCP "ms"}}</dd></div>
-        <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m3 18 5-5 4 4 5-7 4 5"/></svg>Largest contentful paint</dt><dd>{{value .LCP "ms"}}</dd></div>
-        <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M10 9v12"/></svg>Cumulative layout shift</dt><dd>{{value .CLS ""}}</dd></div>
-        <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5Zm9 0v6h5M9 13h6m-6 4h4"/></svg>DOM content loaded</dt><dd>{{printf "%.0f" .DOM}} ms</dd></div>
-        <div><dt><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>Page load</dt><dd>{{printf "%.0f" .Load}} ms</dd></div>
-      </dl>
-    </section>
-  </div>
-  <dl class="transfer">
-    <div><dt>Requests</dt><dd>{{.Requests}}</dd></div>
-    <div><dt>Transferred</dt><dd>{{kb .Bytes}} KB</dd></div>
-    <div><dt>JavaScript</dt><dd>{{kb .JS}} KB</dd></div>
-    <div><dt>Failed requests</dt><dd>{{.Failed}}</dd></div>
-    <div><dt>Broken images</dt><dd>{{.Broken}}</dd></div>
-  </dl>
-  {{end}}
-  {{if .Lighthouse.Categories}}
-  <section class="block" id="lighthouse">
-    <div class="heading"><h2>Lighthouse</h2><p>Scores out of 100</p></div>
-    <dl class="scores">
-    {{range .Lighthouse.Categories}}
-      <div><dt>{{.Title}}</dt><dd>{{if .Score}}{{score .Score}}<progress aria-hidden="true" class="{{rating .Score}}" value="{{score .Score}}" max="100"></progress>{{else}}n/a{{end}}</dd></div>
+{{with .Metrics}}
+<h1>{{.URL}}</h1>
+<p>{{browser .Browser}}{{if ne .Version "system"}} {{.Version}}{{end}} · {{dimensions .Viewport}} · Local measurement</p>
+<section class="tables" aria-label="Measurements">
+  <table>
+    <caption>Performance</caption>
+    <tr><th>TTFB</th><td>{{printf "%.0f" .TTFB}} ms</td></tr>
+    <tr><th>FCP</th><td>{{value .FCP "ms"}}</td></tr>
+    <tr><th>LCP</th><td>{{value .LCP "ms"}}</td></tr>
+    <tr><th>CLS</th><td>{{value .CLS ""}}</td></tr>
+    <tr><th>DOMContentLoaded</th><td>{{printf "%.0f" .DOM}} ms</td></tr>
+    <tr><th>Load</th><td>{{printf "%.0f" .Load}} ms</td></tr>
+  </table>
+  <table>
+    <caption>Network</caption>
+    <tr><th>Requests</th><td>{{.Requests}}</td></tr>
+    <tr><th>Transferred</th><td>{{kb .Bytes}} KB</td></tr>
+    <tr><th>JavaScript</th><td>{{kb .JS}} KB</td></tr>
+    <tr><th>CSS</th><td>{{kb .CSS}} KB</td></tr>
+    <tr><th>Failed requests</th><td>{{.Failed}}</td></tr>
+    <tr><th>Broken images</th><td>{{.Broken}}</td></tr>
+  </table>
+{{end}}
+  {{with .Lighthouse.Categories}}
+  <table>
+    <caption>Lighthouse</caption>
+    {{range .}}<tr><th>{{.Title}}</th><td>{{if .Score}}{{score .Score}} / 100{{else}}n/a{{end}}</td></tr>
     {{end}}
-    </dl>
-  </section>
+  </table>
   {{end}}
-  {{with .Audit}}
-  <section class="block" id="accessibility">
-    <div class="heading">
-      <h2>Accessibility</h2>
-      <p>{{.Passed}} passed · {{len .Violations}} failed · {{len .Incomplete}} for review</p>
-    </div>
-    {{range .Violations}}
-      <details>
-        <summary><span class="kind" data-level="{{.Impact}}">{{.Impact}}</span><span class="rule">{{.Help}}</span><span class="count">{{len .Nodes}} element{{if ne (len .Nodes) 1}}s{{end}}</span>{{template "chevron"}}</summary>
-        {{template "nodes" .}}
-      </details>
-    {{end}}
-    {{range .Incomplete}}
-      <details>
-        <summary><span class="kind" data-level="review">Review</span><span class="rule">{{.Help}}</span>{{template "chevron"}}</summary>
-        {{template "nodes" .}}
-      </details>
-    {{end}}
-    {{if not (or .Violations .Incomplete)}}<p class="empty">No violations found by the automated checks.</p>{{end}}
-  </section>
-  {{end}}
-  <section class="block" id="diagnostics">
-    <div class="heading"><h2>Diagnostics</h2><p>Network and console</p></div>
-    {{range .Trace.Network}}{{if or (ge .Status 400) .Error}}<p class="log"><span class="kind">{{if .Status}}{{.Status}}{{else}}Failed{{end}}</span><span>{{urlLabel .URL}} {{.Error}}</span></p>{{end}}{{end}}
-    {{range .Trace.Console}}<p class="log"><span class="kind" data-level="{{.Level}}">{{.Level}}</span><span>{{.Text}}</span></p>{{end}}
-    {{if and (not .Trace.Console) (not .Metrics.Failed)}}<p class="empty">No console messages or failed requests.</p>{{end}}
-  </section>
+</section>
+{{with .Audit}}
+<section>
+  <h2>Accessibility</h2>
+  <p>{{.Passed}} passed · {{len .Violations}} failed · {{len .Incomplete}} for review</p>
+  {{range .Violations}}<details>
+    <summary><b class="alert">{{.Impact}}</b> · {{.ID}} · {{.Help}} ({{len .Nodes}})</summary>
+    {{template "nodes" .}}
+  </details>{{end}}
+  {{range .Incomplete}}<details>
+    <summary>Review · {{.ID}} · {{.Help}} ({{len .Nodes}})</summary>
+    {{template "nodes" .}}
+  </details>{{end}}
+</section>
+{{end}}
+<section>
+  <h2>Diagnostics</h2>
+  {{range .Trace.Network}}{{if or (ge .Status 400) .Error}}<p><b class="alert">{{if .Status}}{{.Status}}{{else}}Failed{{end}}</b> {{urlLabel .URL}} {{.Error}}</p>{{end}}{{end}}
+  {{range .Trace.Console}}<p><b>{{.Level}}</b> {{.Text}}</p>{{end}}
+  {{if and (not .Trace.Console) (not .Metrics.Failed)}}<p>No console messages or failed requests.</p>{{end}}
+</section>
+<section class="shots" aria-label="Page previews">
+  <figure><img alt="Desktop capture" src="data:image/png;base64,{{.Desktop}}"><figcaption>Desktop</figcaption></figure>
+  <figure><img alt="Mobile capture" src="data:image/png;base64,{{.Mobile}}"><figcaption>Mobile</figcaption></figure>
+</section>
 </main>
-<footer><span>Zinc</span><a class="back" href="#top">Back to top ↑</a></footer>
-
-
-{{define "nodes"}}{{range .Nodes}}<p class="node"><b>{{.Target}}</b>{{.Failure}}</p>{{end}}{{end}}
-{{define "chevron"}}<svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg>{{end}}
+{{define "nodes"}}{{range .Nodes}}<p><b>{{.Target}}</b><br>{{.Failure}}</p>{{end}}{{end}}
 </body>
 </html>

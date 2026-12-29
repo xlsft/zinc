@@ -31,7 +31,7 @@ func TestReportLayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, token := range []string{"Firefox ESR 153.9.0esr", "1440 × 900", "Review 1 issue", `class="jump" href="#diagnostics"`} {
+	for _, token := range []string{"Firefox ESR 153.9.0esr", "1440 × 900", "<caption>Performance</caption>", "data:font/woff2;base64,"} {
 		if !bytes.Contains(body, []byte(token)) {
 			t.Errorf("expected %q", token)
 		}
@@ -41,7 +41,7 @@ func TestReportLayout(t *testing.T) {
 			t.Errorf("expected one embedded image for %s", source)
 		}
 	}
-	for _, absent := range []string{"#lighthouse", "<script", "ZgotmplZ", "firefox@esr"} {
+	for _, absent := range []string{"<caption>Lighthouse</caption>", "<script", "<button", "<input", "popover", "ZgotmplZ", "firefox@esr"} {
 		if bytes.Contains(body, []byte(absent)) {
 			t.Errorf("unexpected %q", absent)
 		}
@@ -58,7 +58,7 @@ func TestReportWithUnscoredCategory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bytes.Count(html, []byte("<progress ")) != 1 || !bytes.Contains(html, []byte(`value="0"`)) || !bytes.Contains(html, []byte("SEO</dt><dd>n/a")) {
+	if !bytes.Contains(html, []byte("Performance</th><td>0 / 100")) || !bytes.Contains(html, []byte("SEO</th><td>n/a")) {
 		t.Fatal("unavailable and zero scores must be distinct")
 	}
 }

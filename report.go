@@ -17,16 +17,17 @@ import (
 //go:embed report.html
 var dashboard string
 
+// Cascadia Code, Latin subset from Fontsource 5.3.1. See internal/report/OFL.txt.
+//
+//go:embed internal/report/report.woff2
+var reportFont []byte
+
 type report struct {
 	Metrics         metrics
 	Audit           accessibility
 	Trace           telemetry
 	Desktop, Mobile string
 	Lighthouse      lhResult
-}
-
-func (r report) IssueCount() int {
-	return len(r.Audit.Violations) + r.Metrics.Failed + r.Metrics.Errors + r.Metrics.Broken
 }
 
 func browserLabel(target string) string {
@@ -50,17 +51,9 @@ func render(r report) ([]byte, error) {
 		"dimensions": func(s string) string { return strings.Replace(s, "x", " × ", 1) },
 		"value":      display,
 		"score":      func(n *float64) string { return fmt.Sprintf("%.0f", *n*100) },
-		"rating": func(n *float64) string {
-			if *n >= 0.9 {
-				return "good"
-			}
-			if *n >= 0.5 {
-				return "fair"
-			}
-			return "poor"
-		},
-		"kb":       func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/1000) },
-		"urlLabel": cleanURL,
+		"font":       func() string { return base64.StdEncoding.EncodeToString(reportFont) },
+		"kb":         func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/1000) },
+		"urlLabel":   cleanURL,
 	}).Parse(dashboard)
 	if err != nil {
 		return nil, err
