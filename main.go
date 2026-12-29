@@ -76,7 +76,7 @@ func runCLI(args []string) (int, error) {
 }
 
 func printUsage() {
-	fmt.Println(`zinc - browser version manager
+	fmt.Println(`zinc - browser version manager and page diagnostics
 
 Usage:
   zinc install <target>                 Download a browser into ~/.zinc/cache
@@ -96,11 +96,12 @@ Usage:
   zinc -h, --help                       Print usage
 
 Targets:
-  Chrome (default)    latest, 115, 115.0.5790, 149.0.7827.196
+  Chrome (default)    latest, 115, 115.0.5790, 155.0.8059.84
   chrome@<version>    Also stable, beta, dev, canary
   firefox@<version>   Release or ESR, e.g. latest, 140, 140.0, stable, esr
   Local only          chromium@system, edge@system, safari@system, safari@preview
 
-Use -c or --cache before the target to run a cached build without downloading.
+Use zinc <command> --help for options. Page commands take the URL first.
+Use zinc run -c or --cache before the target to run a cached build without downloading.
 Arguments after the target go to the browser. Safari accepts URLs or --version.`)
 }

@@ -81,24 +81,30 @@ func pageURL(s string) (string, error) {
 type auditCommand func(string, []string) (int, error)
 
 var audits = map[string]auditCommand{
-	"report": reportCLI,
-
-	"compare": compareCLI,
-
-	"vitals": vitalsCLI,
-
+	"a11y":       a11yCLI,
+	"check":      checkCLI,
+	"compare":    compareCLI,
+	"inspect":    inspectCLI,
 	"lighthouse": lighthouseCLI,
-
-	"inspect": inspectCLI,
-
-	"check": checkCLI,
-
-	"snap": snapCLI, "screenshot": snapCLI,
-	"a11y": a11yCLI}
+	"report":     reportCLI,
+	"screenshot": snapCLI,
+	"snap":       snapCLI,
+	"vitals":     vitalsCLI,
+}
 
 func auditCLI(name string, args []string) (int, error) {
-	if len(args) == 0 || help(args[0]) {
-		fmt.Printf("Usage: zinc %s <url> [options]\n", name)
+	if len(args) == 0 {
+		return 1, fmt.Errorf("missing URL, see zinc %s --help", name)
+	}
+	if help(args[0]) || help(args[len(args)-1]) {
+		switch name {
+		case "compare":
+			fmt.Println("Usage: zinc compare <a> <b> [options]")
+		case "lighthouse":
+			fmt.Println("Setup: zinc lighthouse install\nUsage: zinc lighthouse <url> [options]")
+		default:
+			fmt.Printf("Usage: zinc %s <url> [options]\n", name)
+		}
 		return audits[name]("", nil)
 	}
 	if name == "lighthouse" && len(args) == 1 && args[0] == "install" {
@@ -128,7 +134,7 @@ func showFlags(f *flag.FlagSet) (int, error) {
 
 type page struct {
 	*driver.Session
-	Target, Version, URL string
+	Target, Version string
 }
 
 func (o options) withBrowser(fn func(context.Context, *page) error) error {
@@ -177,7 +183,6 @@ func (o options) withBrowser(fn func(context.Context, *page) error) error {
 }
 
 func (o options) load(ctx context.Context, p *page, target string) error {
-	p.URL = target
 	if err := p.Viewport(o.width, o.height, o.mobile, o.dark); err != nil {
 		return err
 	}
