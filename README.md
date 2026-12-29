@@ -190,7 +190,11 @@ zinc run edge@system https://example.com
 | Microsoft Edge | `zinc list edge` | `edge@system` |
 | Safari and Safari Technology Preview | `zinc list safari` | `safari@system`, `safari@preview` |
 
-If you see `No local installation found`, check the standard application folders on macOS and Windows or your `PATH` on Linux. These browsers support only `list` and `run`. Omit `--cache` when launching them.
+If you see `No local installation found`, check the standard application folders on macOS and Windows or your `PATH` on Linux. Omit `--cache` for system browsers. To audit a page with an installed Chrome, Chromium or Edge, pass its target to `--browser`. Safari and Safari Technology Preview support `list` and `run` only.
+
+```sh
+zinc check https://example.com --browser chrome@system
+```
 
 Safari accepts HTTP(S) URLs or `--version`. Zinc hands the URLs to macOS and exits. To check the version of Safari Technology Preview, run `zinc run safari@preview --version`.
 
