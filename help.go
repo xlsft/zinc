@@ -53,7 +53,7 @@ func (h *helpPage) example(command, args string) {
 			words[i] = h.flag(word)
 		}
 	}
-	h.line("  " + h.cmd("zinc "+command) + " " + strings.Join(words, " "))
+	h.line("  " + strings.TrimSpace(h.cmd("zinc "+command)+" "+strings.Join(words, " ")))
 }
 
 // Pad the plain label before applying ANSI styles.

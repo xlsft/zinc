@@ -25,7 +25,11 @@ func runCLI(args []string) (int, error) {
 	if audits[command] != nil {
 		return auditCLI(command, args)
 	}
-	if help(command) || (len(args) > 0 && help(args[0])) {
+	if len(args) > 0 && help(args[0]) {
+		printBrowserHelp(command)
+		return 0, nil
+	}
+	if help(command) {
 		printHelp((*helpPage).overview)
 		return 0, nil
 	}
@@ -45,7 +49,7 @@ func runCLI(args []string) (int, error) {
 		}
 		if len(args) > 0 {
 			if help(args[0]) {
-				printHelp((*helpPage).overview)
+				printBrowserHelp("run")
 				return 0, nil
 			}
 			return cmdRun(args[0], args[1:], cacheOnly)
@@ -59,7 +63,7 @@ func runCLI(args []string) (int, error) {
 		}
 	case "cache":
 		if len(args) == 2 && help(args[1]) {
-			printHelp((*helpPage).overview)
+			printBrowserHelp("cache " + args[0])
 			return 0, nil
 		}
 		if len(args) == 1 {

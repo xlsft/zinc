@@ -58,3 +58,17 @@ func TestOverview(t *testing.T) {
 		t.Error("color changed the help layout")
 	}
 }
+
+func TestBrowserHelp(t *testing.T) {
+	testHome(t)
+	for _, cmd := range []string{"install", "run", "list", "cache", "cache list", "cache prune"} {
+		args := strings.Fields(cmd)
+		got := captureHelp(t, 0, append(args, "--help")...)
+		if !strings.HasPrefix(got, "zinc "+cmd) || got != captureHelp(t, 0, append(args, "-h")...) {
+			t.Errorf("wrong help for %s", cmd)
+		}
+	}
+	if captureHelp(t, 0, "run", "-c", "--help") != captureHelp(t, 0, "run", "-h") {
+		t.Error("cached run should show run options")
+	}
+}
