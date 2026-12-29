@@ -83,34 +83,30 @@ func collectField(endpoint, target, key string) (fieldSnapshot, error) {
 	}
 	out := fieldSnapshot{URL: u.String(), Source: source}
 	var origins []fieldRecord
-	var problem error
+	lookup := fieldLookup{endpoint: endpoint, key: key}
 	for _, device := range []string{"DESKTOP", "PHONE"} {
-		result, err := fetchField(endpoint, key, "url", out.URL, device)
-		if err != nil && !errors.Is(err, errNoField) {
-			problem = err
-			break
+		page := lookup.get("url", out.URL, device)
+		if len(page.Metrics) > 0 || lookup.err == nil {
+			out.Records = append(out.Records, fieldRecord{Scope: "url", Device: device, Period: page.periodLabel(), Metrics: page.Metrics})
 		}
-		out.Records = append(out.Records, fieldRecord{Scope: "url", Device: device, Period: result.periodLabel(), Metrics: result.Metrics})
-		origin := fieldRecord{Scope: "origin", Device: device, Metrics: result.Origin}
+		origin := fieldRecord{Scope: "origin", Device: device, Metrics: page.Origin}
 		if key != "" {
-			result, err = fetchField(endpoint, key, "origin", u.Scheme+"://"+u.Host, device)
-			if err != nil && !errors.Is(err, errNoField) {
-				problem = err
-				break
-			}
-			origin.Metrics = result.Metrics
-			origin.Period = result.periodLabel()
+			data := lookup.get("origin", u.Scheme+"://"+u.Host, device)
+			origin.Metrics = data.Metrics
+			origin.Period = data.periodLabel()
 		}
-		origins = append(origins, origin)
+		if len(origin.Metrics) > 0 || lookup.err == nil {
+			origins = append(origins, origin)
+		}
 	}
 	out.Records = append(out.Records, origins...)
 	for _, r := range out.Records {
 		if len(r.Metrics) > 0 {
-			return out, problem
+			return out, lookup.err
 		}
 	}
-	if problem != nil {
-		return fieldSnapshot{}, problem
+	if lookup.err != nil {
+		return fieldSnapshot{}, lookup.err
 	}
 	return fieldSnapshot{}, errNoField
 }

@@ -80,9 +80,10 @@ func fieldVitals(endpoint, target, key string, mobile bool) (v vitals, err error
 	if mobile {
 		v.Device = "PHONE"
 	}
-	data, err := fetchField(endpoint, key, "url", u.String(), v.Device)
-	if err != nil {
-		return v, err
+	lookup := fieldLookup{endpoint: endpoint, key: key}
+	data := lookup.get("url", u.String(), v.Device)
+	if lookup.err != nil {
+		return v, lookup.err
 	}
 	v.Period = data.Period
 	v.LCP = data.Metrics["LCP"].P75

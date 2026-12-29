@@ -10,6 +10,7 @@ import (
 )
 
 func TestReportCrUX(t *testing.T) {
+	testHome(t)
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
 			URL, Origin, FormFactor string
