@@ -58,7 +58,7 @@ Run `zinc --version` to check the installation. To update, run `brew upgrade --c
 | Linux | x64, ARM64 | Install the browser’s runtime libraries. ARM64 requires Chrome for Testing 153.0.8001.0+ or Firefox 136+. |
 | Windows | x64 | Firefox requires 7-Zip with `7z` on `PATH`. |
 
-Zinc downloads Firefox in English (en-US) starting with version 115, subject to the Linux ARM64 minimum above.
+Zinc downloads Firefox in English (en-US) and verifies each download against Mozilla’s SHA-512 checksum. The minimum version is 115 on all platforms except Linux ARM64.
 
 ## Usage
 
