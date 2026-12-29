@@ -20,6 +20,7 @@ const readMetrics = `(()=>{
 })()`
 
 type metrics struct {
+	Viewport string   `json:"viewport"`
 	URL      string   `json:"url"`
 	Browser  string   `json:"browser"`
 	Version  string   `json:"version"`
@@ -58,6 +59,7 @@ func (o options) measure(ctx context.Context, p *page, target string) (metrics, 
 		return m, t, err
 	}
 	m.Browser, m.Version = p.Target, p.Version
+	m.Viewport = fmt.Sprintf("%dx%d", o.width, o.height)
 	m.Requests = len(t.Network)
 	for _, r := range t.Network {
 		if r.Error != "" || r.Status >= 400 {
@@ -101,7 +103,7 @@ func display(v *float64, unit string) string {
 	return fmt.Sprintf("%.3f", *v)
 }
 func (m metrics) print() {
-	fmt.Printf("%s · %s (%s)\n", safeText(m.URL), safeText(m.Browser), m.Version)
+	fmt.Printf("%s · %s (%s) · %s\n", safeText(m.URL), safeText(m.Browser), m.Version, m.Viewport)
 	fmt.Printf("TTFB %.0f ms   FCP %s   LCP %s   CLS %s\n", m.TTFB, display(m.FCP, "ms"), display(m.LCP, "ms"), display(m.CLS, ""))
 	fmt.Printf("DOMContentLoaded %.0f ms   Load %.0f ms   Observed blocking %s\n", m.DOM, m.Load, display(m.Blocking, "ms"))
 	fmt.Printf("%d requests · %.1f KB transferred · JS %.1f KB · CSS %.1f KB · images %.1f KB · fonts %.1f KB\n", m.Requests, float64(m.Bytes)/1000, float64(m.JS)/1000, float64(m.CSS)/1000, float64(m.Images)/1000, float64(m.Fonts)/1000)
@@ -109,23 +111,4 @@ func (m metrics) print() {
 	for _, v := range m.Failures {
 		fmt.Println("Over budget:", v)
 	}
-}
-func checkCLI(target string, args []string) (int, error) {
-	var o options
-	f := flags("check", &o)
-	if target == "" {
-		return showFlags(f)
-	}
-	if err := o.parse(f, args); err != nil {
-		return 1, err
-	}
-	m, err := o.check(target)
-	if err != nil {
-		return 1, err
-	}
-	if o.json || o.output != "" {
-		return 0, outputJSON(o.output, m)
-	}
-	m.print()
-	return 0, nil
 }
