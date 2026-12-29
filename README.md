@@ -64,7 +64,7 @@ Zinc downloads Firefox in English (en-US) and verifies each download against Moz
 
 ## Usage
 
-**Chrome for Testing is the default browser.** `zinc run 155` is shorthand for `zinc run chrome@155`. For Firefox, use `firefox@<version>` or `firefox@<channel>`.
+A target combines a browser with a version or channel, such as `firefox@140` or `chrome@beta`. **Chrome for Testing is the default.** `zinc run 155` and `zinc run chrome@155` launch the same build.
 
 | Command | What it does |
 | --- | --- |
@@ -86,7 +86,7 @@ Zinc downloads Firefox in English (en-US) and verifies each download against Moz
 | Get the newest match for a prefix | `chrome@155`, `chrome@155.0.8059` | `firefox@140` (regular releases) |
 | Pin an exact build | `chrome@155.0.8059.84` | `firefox@140.0`, `firefox@140.0.1`, `firefox@140.0esr` |
 
-Use `stable` for the current stable Chrome release. Use a full version to reproduce a bug on the same build across machines. For Firefox, `140.0` selects that exact release, while `140` can pick up patches.
+For Firefox, `140.0` pins the initial release, while `140` picks up patches. Run `zinc list firefox@140` to see both regular and ESR builds in that series.
 
 ### Reproduce a bug on a specific build
 
