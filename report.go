@@ -10,6 +10,7 @@ import (
 	"html/template"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -24,13 +25,39 @@ type report struct {
 	Lighthouse      lhResult
 }
 
+func (r report) IssueCount() int {
+	return len(r.Audit.Violations) + r.Metrics.Failed + r.Metrics.Errors + r.Metrics.Broken
+}
+
+func browserLabel(target string) string {
+	name, channel, explicit := strings.Cut(target, "@")
+	if !explicit {
+		name, channel = "chrome", target
+	}
+	label := map[string]string{"chrome": "Chrome", "firefox": "Firefox", "edge": "Edge", "chromium": "Chromium"}[name]
+	if label == "" {
+		return target
+	}
+	if c := map[string]string{"stable": "Stable", "beta": "Beta", "esr": "ESR", "canary": "Canary", "dev": "Dev", "system": "(installed)"}[channel]; c != "" {
+		return label + " " + c
+	}
+	return label
+}
+
 func render(r report) ([]byte, error) {
 	t, err := template.New("report").Funcs(template.FuncMap{
-		"value": display, "score": func(n *float64) string {
-			if n == nil {
-				return "—"
+		"browser":    browserLabel,
+		"dimensions": func(s string) string { return strings.Replace(s, "x", " × ", 1) },
+		"value":      display,
+		"score":      func(n *float64) string { return fmt.Sprintf("%.0f", *n*100) },
+		"rating": func(n *float64) string {
+			if *n >= 0.9 {
+				return "good"
 			}
-			return fmt.Sprintf("%.0f", *n*100)
+			if *n >= 0.5 {
+				return "fair"
+			}
+			return "poor"
 		},
 		"kb":       func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/1000) },
 		"urlLabel": cleanURL,
