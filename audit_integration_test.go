@@ -25,13 +25,20 @@ func TestBrowserAudits(t *testing.T) {
 		fmt.Fprint(w, `<!doctype html><html lang="en"><title>Zinc</title><body><main><h1>Page</h1><button></button><img src="/missing"></main><script>console.error("demo")</script></body></html>`)
 	}))
 	defer srv.Close()
-	for _, browser := range []string{"chrome@stable", "firefox@esr"} {
+	chrome := "chrome@stable"
+	if os.Getenv("ZINC_TEST_SYSTEM_CHROME") == "true" {
+		chrome = "chrome@system"
+	}
+	for _, browser := range []string{chrome, "firefox@esr"} {
 		t.Run(browser, func(t *testing.T) {
 			dir := t.TempDir()
 			run := func(command, name string, code int, args ...string) string {
 				t.Helper()
 				file := filepath.Join(dir, name)
-				cli := append([]string{command, srv.URL, "--cache", "--browser", browser, "-o", file}, args...)
+				cli := append([]string{command, srv.URL, "--browser", browser, "-o", file}, args...)
+				if browser != "chrome@system" {
+					cli = append(cli, "--cache")
+				}
 				if got, err := runCLI(cli); err != nil || got != code {
 					t.Fatalf("%v: exit %d: %v", cli, got, err)
 				}
