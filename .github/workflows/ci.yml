@@ -65,3 +65,8 @@ jobs:
             ./zinc.exe run -c chrome@stable --version
             ./zinc.exe run -c firefox@esr --version
           fi
+      - name: Test audits against a local fixture in both browsers
+        if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+        env:
+          ZINC_TEST_AUDITS: "1"
+        run: go test -run '^TestBrowserAudits$' -count=1 -v .
