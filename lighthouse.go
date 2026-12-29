@@ -80,7 +80,7 @@ func lighthouse(o options, target string, runs int) ([]byte, []byte, lhResult, e
 	defer os.RemoveAll(tmp)
 	err = o.withBrowser(func(ctx context.Context, p *page) error {
 		if p.Firefox {
-			return errors.New("Lighthouse requires Chromium")
+			return errors.New("use a Chromium target with Lighthouse")
 		}
 		cmd := exec.CommandContext(ctx, "node", "--input-type=module", "-e", lhRunner, "--", target, p.Port, fmt.Sprint(o.mobile), fmt.Sprint(runs), tmp)
 		cmd.Dir = dir
@@ -106,7 +106,7 @@ func lighthouse(o options, target string, runs int) ([]byte, []byte, lhResult, e
 		}
 		score := result.Categories["performance"].Score
 		if score == nil {
-			return nil, nil, parsed, errors.New("Lighthouse returned no performance score")
+			return nil, nil, parsed, errors.New("missing performance score in Lighthouse report")
 		}
 		reports = append(reports, run{i, *score})
 	}
