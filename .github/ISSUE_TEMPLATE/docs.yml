@@ -1,0 +1,19 @@
+name: Documentation feedback
+description: Flag a confusing explanation, missing step, or incorrect example.
+title: "[Docs] "
+labels: ["documentation"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Page or section
+      placeholder: README, Quick start
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: What should change?
+      description: Share what you tried and which part was unclear. Remove private information from examples.
+    validations:
+      required: true

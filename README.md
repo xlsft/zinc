@@ -1,5 +1,10 @@
 <img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome, Chromium, Firefox, Edge and Safari · Go / macOS / Linux / Windows" width="100%">
 
+[![Latest release](https://img.shields.io/github/v/release/xlsft/zinc?label=Zinc&color=2b7fff)](https://github.com/xlsft/zinc/releases/latest)
+[![CI](https://github.com/xlsft/zinc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xlsft/zinc/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/xlsft/zinc?logo=go&logoColor=white&color=087990)](go.mod)
+[![Homebrew](https://img.shields.io/badge/Homebrew-xlsft%2Ftap-e9ad48?logo=homebrew&logoColor=white)](https://github.com/xlsft/homebrew-tap)
+
 **Zinc** lets you test a site across browser versions from the command line. It downloads Chrome for Testing and Firefox on demand and launches local installations of Chromium, Microsoft Edge and Safari.
 
 ## Quick start
@@ -189,3 +194,9 @@ gofmt -l .
 ```
 
 [CI](.github/workflows/ci.yml) also runs Staticcheck and ShellCheck. On pushes to `main` and pull requests ready for review, it installs Chrome Stable and Firefox ESR on Linux, macOS and Windows. [Installer tests](.github/workflows/installers.yml) cover the Bash and PowerShell scripts.
+
+## Contributing
+
+[Report a bug](https://github.com/xlsft/zinc/issues/new?template=bug.yml) · [Request a feature](https://github.com/xlsft/zinc/issues/new?template=feature.yml) · [Improve the docs](https://github.com/xlsft/zinc/issues/new?template=docs.yml)
+
+For a code change, include a reproducible command, a test for the new behavior and the platforms you checked. Use small, focused commits. Remove private URLs, credentials and cookies from logs and screenshots before sharing them.

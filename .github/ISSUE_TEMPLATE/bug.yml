@@ -1,0 +1,50 @@
+name: Bug report
+description: Report a problem with an installation, browser launch, or CLI command.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [existing issues](https://github.com/xlsft/zinc/issues) first. Use a public example or a local fixture. Remove tokens, cookies, personal paths and private URLs from logs and screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: Zinc version
+      description: Paste the output of `zinc --version`, or the installer and release you tried.
+      placeholder: zinc 0.3.0
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and architecture
+      placeholder: macOS on Apple Silicon, Ubuntu x64, Windows x64
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser target and resolved version
+      description: Include the exact build from `zinc cache list` if available.
+      placeholder: firefox@esr
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command, relevant options and any setup steps.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the exit code and sanitized error output if available.
+    validations:
+      required: true

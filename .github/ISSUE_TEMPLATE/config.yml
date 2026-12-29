@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Quick start
+    url: https://github.com/xlsft/zinc#quick-start
+    about: Install Zinc and open your first page in Chrome and Firefox.
+  - name: Download Zinc
+    url: https://github.com/xlsft/zinc/releases/latest
+    about: Get the latest binaries and checksums for macOS, Linux and Windows.

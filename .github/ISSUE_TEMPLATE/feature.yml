@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest a browser, command, or improvement to a workflow.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe your workflow and where you get stuck with Zinc.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Proposed behavior
+      description: Show the command and output you would like to see. Use a public example URL.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Platforms and alternatives
+      description: Which browsers and operating systems matter? How do you handle this today?
