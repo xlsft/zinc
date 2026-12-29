@@ -87,6 +87,7 @@ Usage:
   zinc a11y <url> [options]             Check accessibility with axe-core
   zinc snap <url> [options]             Capture a screenshot (alias: screenshot)
   zinc check <url> [options]            Measure loading, transfers and page errors
+  zinc inspect <url> [options]          Inspect network, console, DOM and resources
   zinc -v, --version                    Print Zinc version
   zinc -h, --help                       Print usage
 

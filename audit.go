@@ -81,6 +81,8 @@ func pageURL(s string) (string, error) {
 type auditCommand func(string, []string) (int, error)
 
 var audits = map[string]auditCommand{
+	"inspect": inspectCLI,
+
 	"check": checkCLI,
 
 	"snap": snapCLI, "screenshot": snapCLI,
