@@ -11,27 +11,26 @@
   src: url("data:font/woff2;base64,{{font}}") format("woff2");
   font-weight: 200 700;
 }
-:root {--text:#fff; --muted:#b3b3b3; --line:#404040; --alert:#ff637e; --bg:#000}
+:root {--text:#fff; --muted:#b3b3b3; --alert:#ff637e; --bg:#000}
 body {
   margin:0 auto; max-width:1080px; padding:32px;
   color:var(--text); background:var(--bg);
   font:400 14px/1.55 "Cascadia Code Variable","Cascadia Code",Report,monospace;
   font-variant-ligatures:none; overflow-wrap:anywhere;
 }
-header {display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:22px; border-bottom:1px solid var(--line)}
+header {display:flex; justify-content:space-between; align-items:center; gap:12px}
 header svg {color:var(--text)}
 h1,h2,p,figure {margin:0}
-h1 {font-size:clamp(18px,2.2vw,24px); line-height:1.35; margin:28px 0 6px}
-h2,caption {font-size:16px; font-weight:700; text-align:left; padding-bottom:10px}
+h1 {font-size:clamp(18px,2.2vw,24px); line-height:1.35; margin:36px 0 6px}
+h2,caption {font-size:16px; font-weight:700; text-align:left; padding-bottom:8px}
 header,p,figcaption,th {color:var(--muted)}
 section {margin-top:32px}
-.tables {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr)); gap:32px}
-table {border-collapse:collapse; width:100%; align-self:start}
-th,td {padding:7px 0; border-top:1px solid var(--line)}
+.tables {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr)); gap:28px 48px}
+table {width:100%; align-self:start}
+th,td {padding:4px 0}
 th {font-weight:400; text-align:left}
 td {padding-left:12px; text-align:right; white-space:nowrap}
-h2 {border-bottom:1px solid var(--line)}
-section>p,details {margin-top:10px}
+details,section>p+p {margin-top:8px}
 summary {cursor:pointer}
 summary:focus-visible {outline:2px solid #2b7fff}
 b {font-weight:600; color:var(--text)}
@@ -47,7 +46,7 @@ figcaption {margin-top:6px}
   .shots figure+figure {max-width:240px}
 }
 @media print {
-  :root {--text:#000; --muted:#333; --line:#ccc; --alert:#a01931; --bg:#fff}
+  :root {--text:#000; --muted:#333; --alert:#a01931; --bg:#fff}
   body {padding:0; font-size:11px}
   table,figure,details {break-inside:avoid}
 }
