@@ -12,7 +12,7 @@ import (
 
 const pageSpeedEndpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed"
 
-var errFieldQuota = errors.New("Google field data quota exhausted (HTTP 429)")
+var errFieldQuota = errors.New("field data quota exhausted at Google (HTTP 429)")
 
 // A single PSI request can return both page and origin data for one device.
 type fieldResult struct {
