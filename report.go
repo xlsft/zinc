@@ -8,32 +8,84 @@ import (
 	"errors"
 	"fmt"
 	"html/template"
+	"image"
+	"image/jpeg"
+	"image/png"
+	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
+
+	"golang.org/x/image/draw"
 )
 
 //go:embed report.html
 var dashboard string
 
+// Cascadia Code, Latin subset from Fontsource 5.3.1. See internal/report/OFL.txt.
+//
+//go:embed internal/report/report.woff2
+var reportFont []byte
+
 type report struct {
 	Metrics         metrics
 	Audit           accessibility
 	Trace           telemetry
-	Desktop, Mobile string
+	Desktop, Mobile preview
 	Lighthouse      lhResult
+}
+
+type preview struct {
+	JPEG bool
+	Data string
+}
+
+// Preserve the lossless files on disk. Bound each inline copy by its display
+// size and keep the original PNG if it compresses better than the thumbnail.
+func thumbnail(data []byte, width int) preview {
+	cfg, err := png.DecodeConfig(bytes.NewReader(data))
+	if err != nil || !validSize(cfg.Width, cfg.Height) || len(data) <= 8<<10 {
+		return preview{Data: base64.StdEncoding.EncodeToString(data)}
+	}
+	src, err := png.Decode(bytes.NewReader(data))
+	if err == nil {
+		scale := min(1.0, float64(width)/float64(cfg.Width), 960.0/float64(cfg.Height))
+		w, h := max(1, int(math.Round(float64(cfg.Width)*scale))), max(1, int(math.Round(float64(cfg.Height)*scale)))
+		dst := image.NewRGBA(image.Rect(0, 0, w, h))
+		draw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
+		var out bytes.Buffer
+		if jpeg.Encode(&out, dst, &jpeg.Options{Quality: 80}) == nil && out.Len() < len(data) {
+			return preview{JPEG: true, Data: base64.StdEncoding.EncodeToString(out.Bytes())}
+		}
+	}
+	return preview{Data: base64.StdEncoding.EncodeToString(data)}
+}
+
+func browserLabel(target string) string {
+	name, channel, explicit := strings.Cut(target, "@")
+	if !explicit {
+		name, channel = "chrome", target
+	}
+	label := map[string]string{"chrome": "Chrome", "firefox": "Firefox", "edge": "Edge", "chromium": "Chromium"}[name]
+	if label == "" {
+		return target
+	}
+	if c := map[string]string{"stable": "Stable", "beta": "Beta", "esr": "ESR", "canary": "Canary", "dev": "Dev", "system": "(installed)"}[channel]; c != "" {
+		return label + " " + c
+	}
+	return label
 }
 
 func render(r report) ([]byte, error) {
 	t, err := template.New("report").Funcs(template.FuncMap{
-		"value": display, "score": func(n *float64) string {
-			if n == nil {
-				return "—"
-			}
-			return fmt.Sprintf("%.0f", *n*100)
-		},
-		"kb":       func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/1000) },
-		"urlLabel": cleanURL,
+		"browser":    browserLabel,
+		"dimensions": func(s string) string { return strings.Replace(s, "x", " × ", 1) },
+		"value":      display,
+		"score":      func(n *float64) string { return fmt.Sprintf("%.0f", *n*100) },
+		"font":       func() string { return base64.StdEncoding.EncodeToString(reportFont) },
+		"kb":         func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/1000) },
+		"urlLabel":   cleanURL,
 	}).Parse(dashboard)
 	if err != nil {
 		return nil, err
@@ -109,12 +161,12 @@ func reportCLI(target string, args []string) (int, error) {
 			if err = write("screenshots/"+device+".png", buf); err != nil {
 				return err
 			}
-			encoded := base64.StdEncoding.EncodeToString(buf)
+
 			if device == "desktop" {
-				r.Desktop = encoded
+				r.Desktop = thumbnail(buf, 820)
 				r.Audit, err = scanAxe(p, src, "")
 			} else {
-				r.Mobile = encoded
+				r.Mobile = thumbnail(buf, 240)
 			}
 			return err
 		})
