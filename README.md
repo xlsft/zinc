@@ -11,19 +11,28 @@
 
 **1. Install Zinc** with [Homebrew](#homebrew-on-macos) on macOS, [curl](#curl-on-macos-and-linux) on macOS or Linux, or [PowerShell](#powershell-on-windows-x64) on Windows.
 
-**2. Open a page in Chrome Stable.** Replace the URL with your app’s address.
+**2. Check a page.** Replace the URL with your app’s address. Zinc downloads Chrome Stable on the first run and prints load times, request counts, transfer sizes and errors.
+
+```sh
+zinc check https://example.com
+```
+
+**3. Open a report.** Compare desktop and mobile measurements, accessibility findings and screenshots in one offline HTML file.
+
+```sh
+zinc report https://example.com --open
+```
+
+The report is saved in `zinc-report/index.html`. For another run, choose a new directory with `-o second-run`.
+
+**4. Test in two browsers.** Run each command in its own terminal. On Windows, Firefox requires 7-Zip with `7z` on your `PATH`.
 
 ```sh
 zinc run chrome@stable https://example.com
-```
-
-**3. Compare it in Firefox.** Run this in a second terminal. On Windows, install 7-Zip first and add `7z` to your `PATH`.
-
-```sh
 zinc run firefox@stable https://example.com
 ```
 
-The first run downloads each browser. Later runs reuse the same build until a new version appears on the channel. Each browser version has its own profile.
+Zinc reuses downloaded builds. Each browser version has its own profile for `zinc run`. Page diagnostics use temporary profiles.
 
 [Page diagnostics](#page-diagnostics) · [Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#build-from-source)
 
