@@ -76,12 +76,12 @@ func (b limits) apply(m *metrics) {
 func checkCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("check", &o)
-	path := f.String("config", "", "read browsers, viewports and budgets from a JSON file")
-	lcp := f.Float64("max-lcp", 0, "LCP limit in milliseconds")
-	cls := f.Float64("max-cls", 0, "layout shift limit")
-	js := f.String("max-js", "", "JavaScript transfer budget, e.g. 500kb")
-	req := f.Int("max-requests", 0, "request count limit")
-	console := f.Bool("fail-on-console-error", false, "exit 2 on console errors")
+	path := f.String("config", "", "Load browsers, viewports and budgets from JSON")
+	lcp := f.Float64("max-lcp", 0, "Largest Contentful Paint")
+	cls := f.Float64("max-cls", 0, "Cumulative Layout Shift")
+	js := f.String("max-js", "", "JavaScript transferred")
+	req := f.Int("max-requests", 0, "Total network requests")
+	console := f.Bool("fail-on-console-error", false, "Fail on any console error")
 	if target == "" {
 		return showFlags(f)
 	}

@@ -83,13 +83,13 @@ func snapCLI(target string, args []string) (int, error) {
 	var o options
 	var s shot
 	f := flags("snap", &o)
-	f.BoolVar(&s.full, "full", false, "capture the full document")
-	f.BoolVar(&s.freeze, "no-animations", false, "pause animations before capture")
-	f.BoolVar(&s.clipboard, "clipboard", false, "copy a single PNG to the clipboard")
-	f.StringVar(&s.selector, "selector", "", "capture one element")
-	f.StringVar(&s.format, "format", "", "png, jpeg or webp")
-	browsers := f.String("browsers", "", "comma-separated targets")
-	sizes := f.String("sizes", "", "comma-separated viewports, e.g. 390x844,1440x900")
+	f.BoolVar(&s.full, "full", false, "Capture the entire page")
+	f.BoolVar(&s.freeze, "no-animations", false, "Pause animations before capture")
+	f.BoolVar(&s.clipboard, "clipboard", false, "Copy a single PNG to the clipboard")
+	f.StringVar(&s.selector, "selector", "", "Capture one matching element")
+	f.StringVar(&s.format, "format", "", "Choose png, jpeg or webp")
+	browsers := f.String("browsers", "", "Comma-separated browser targets")
+	sizes := f.String("sizes", "", "Viewport sizes, e.g. 390x844,1440x900")
 	if target == "" {
 		return showFlags(f)
 	}

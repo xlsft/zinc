@@ -97,9 +97,9 @@ func fieldVitals(endpoint, target, key string, mobile bool) (v vitals, err error
 func vitalsCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("vitals", &o)
-	field := f.Bool("field", false, "query CrUX with CRUX_API_KEY or public PageSpeed without a key")
-	f.BoolVar(&o.visible, "interactive", false, "open a browser to measure interactions")
-	duration := f.Duration("duration", 20*time.Second, "interactive observation window")
+	field := f.Bool("field", false, "Request real-user metrics for this URL")
+	f.BoolVar(&o.visible, "interactive", false, "Open a browser to measure interactions")
+	duration := f.Duration("duration", 20*time.Second, "Interactive observation window")
 	if target == "" {
 		return showFlags(f)
 	}

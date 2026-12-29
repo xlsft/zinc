@@ -73,8 +73,20 @@ func inspectCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("inspect", &o)
 	choices := map[string]*bool{}
-	for _, k := range []string{"console", "network", "headers", "cookies", "dom", "seo", "images", "fonts", "coverage", "har", "pdf"} {
-		choices[k] = f.Bool(k, false, "export "+k)
+	for k, description := range map[string]string{
+		"console":  "Console messages and errors",
+		"network":  "Network requests, status codes and sizes",
+		"headers":  "Response headers with sensitive fields masked",
+		"cookies":  "Names of cookies visible to the page",
+		"dom":      "Rendered HTML when used alone",
+		"seo":      "Page title, canonical URL and metadata",
+		"images":   "Image URLs, alt text and dimensions",
+		"fonts":    "Font families, styles and load status",
+		"coverage": "JavaScript and CSS coverage (Chromium)",
+		"har":      "Export requests as a HAR file",
+		"pdf":      "Print to PDF in Chromium [page.pdf]",
+	} {
+		choices[k] = f.Bool(k, false, description)
 	}
 	if target == "" {
 		return showFlags(f)

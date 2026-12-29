@@ -55,10 +55,9 @@ func diffImage(a, b image.Image) (*image.RGBA, int, error) {
 func compareCLI(first string, args []string) (int, error) {
 	var o options
 	f := flags("compare", &o)
-	browsers := f.String("browsers", "", "two comma-separated targets for one URL")
-	diff := f.String("diff", "", "output PNG for two local image files")
+	browsers := f.String("browsers", "", "Two comma-separated targets for one URL")
+	diff := f.String("diff", "", "Save differences between two images as PNG")
 	if first == "" {
-		fmt.Println("Use two URLs, one URL with --browsers, or two local PNG/JPEG files with --diff.")
 		return showFlags(f)
 	}
 	second := ""

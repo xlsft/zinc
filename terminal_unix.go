@@ -17,3 +17,7 @@ func isTerminal(fd uintptr) bool {
 	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, fd, syscall.TIOCGWINSZ, uintptr(unsafe.Pointer(&ws)))
 	return errno == 0
 }
+
+func helpColor(fd uintptr) (bool, func()) {
+	return isTerminal(fd), func() {}
+}
