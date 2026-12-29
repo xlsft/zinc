@@ -11,19 +11,28 @@
 
 **1. Install Zinc** with [Homebrew](#homebrew-on-macos) on macOS, [curl](#curl-on-macos-and-linux) on macOS or Linux, or [PowerShell](#powershell-on-windows-x64) on Windows.
 
-**2. Open a page in Chrome Stable.** Replace the URL with your app’s address.
+**2. Check a page.** Replace the URL with your app’s address. Zinc downloads Chrome Stable on the first run and prints load times, request counts, transfer sizes and errors.
+
+```sh
+zinc check https://example.com
+```
+
+**3. Open a report.** Compare desktop and mobile measurements, accessibility findings and screenshots in one offline HTML file.
+
+```sh
+zinc report https://example.com --open
+```
+
+The report is saved in `zinc-report/index.html`. For another run, choose a new directory with `-o second-run`.
+
+**4. Test in two browsers.** Run each command in its own terminal. On Windows, Firefox requires 7-Zip with `7z` on your `PATH`.
 
 ```sh
 zinc run chrome@stable https://example.com
-```
-
-**3. Compare it in Firefox.** Run this in a second terminal. On Windows, install 7-Zip first and add `7z` to your `PATH`.
-
-```sh
 zinc run firefox@stable https://example.com
 ```
 
-The first run downloads each browser. Later runs reuse the same build until a new version appears on the channel. Each browser version has its own profile.
+Zinc reuses downloaded builds. Each browser version has its own profile for `zinc run`. Page diagnostics use temporary profiles.
 
 [Page diagnostics](#page-diagnostics) · [Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#build-from-source)
 
@@ -55,11 +64,18 @@ The script adds `%LOCALAPPDATA%\Programs\Zinc\bin` to your user `PATH` and the c
 
 ### Verify and update
 
-Run `zinc --version` to check the installation. To update, run `brew upgrade --cask xlsft/tap/zinc` or repeat the curl or PowerShell command you used to install Zinc.
+Run `zinc --version` to check your installation. Page diagnostics require [Zinc 0.4.0](https://github.com/xlsft/zinc/releases/tag/v0.4.0) or later.
+
+For Homebrew, update the tap and upgrade the cask.
+
+```sh
+brew update
+brew upgrade --cask xlsft/tap/zinc
+```
+
+For curl or PowerShell, repeat the install command with the same destination. If your shell reports an older version, check which binary it runs with `command -v zinc` or `Get-Command zinc`.
 
 ## Page diagnostics
-
-> These commands are available in the [source build](#build-from-source). The 0.3.0 release includes browser management only.
 
 Start your app and replace `localhost:3000` with its address. Zinc launches Chrome Stable in a temporary profile by default.
 
@@ -87,7 +103,7 @@ zinc lighthouse localhost:3000 --mobile --json -o lighthouse.json
 zinc report localhost:3000 --lighthouse --open
 ```
 
-For a public URL, add `--field` to request 28 days of real-user data. Zinc uses PageSpeed Insights without a key or the CrUX API when you set `CRUX_API_KEY`. Both commands share a 24-hour cache. If Google’s quota runs out, Zinc warns you and continues locally.
+For a public URL, add `--field` to request 28 days of real-user data. Zinc uses PageSpeed Insights without a key or the CrUX API when you set `CRUX_API_KEY`. `report` and `vitals` share successful field measurements for 24 hours. If Google’s quota runs out, Zinc warns you and continues locally.
 
 ```sh
 zinc report https://example.com --field
@@ -174,7 +190,11 @@ zinc run edge@system https://example.com
 | Microsoft Edge | `zinc list edge` | `edge@system` |
 | Safari and Safari Technology Preview | `zinc list safari` | `safari@system`, `safari@preview` |
 
-If you see `No local installation found`, check the standard application folders on macOS and Windows or your `PATH` on Linux. These browsers support only `list` and `run`. Omit `--cache` when launching them.
+If you see `No local installation found`, check the standard application folders on macOS and Windows or your `PATH` on Linux. Omit `--cache` for system browsers. To audit a page with an installed Chrome, Chromium or Edge, pass its target to `--browser`. Safari and Safari Technology Preview support `list` and `run` only.
+
+```sh
+zinc check https://example.com --browser chrome@system
+```
 
 Safari accepts HTTP(S) URLs or `--version`. Zinc hands the URLs to macOS and exits. To check the version of Safari Technology Preview, run `zinc run safari@preview --version`.
 
