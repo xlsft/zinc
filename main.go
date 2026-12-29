@@ -22,6 +22,9 @@ func runCLI(args []string) (int, error) {
 		return 1, nil
 	}
 	command, args := args[0], args[1:]
+	if audits[command] != nil {
+		return auditCLI(command, args)
+	}
 	if help(command) || (len(args) > 0 && help(args[0])) {
 		printUsage()
 		return 0, nil
@@ -81,6 +84,7 @@ Usage:
   zinc list [prefix | browser[@prefix]]       List available builds
   zinc cache list                       List downloaded versions
   zinc cache prune                      Remove all downloaded versions
+  zinc a11y <url> [options]             Check accessibility with axe-core
   zinc -v, --version                    Print Zinc version
   zinc -h, --help                       Print usage
 
