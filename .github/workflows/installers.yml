@@ -1,0 +1,37 @@
+name: Installers
+
+on:
+  pull_request:
+    paths:
+      - "install.*"
+      - ".github/scripts/homebrew-cask.sh"
+      - ".github/tests/**"
+      - ".github/workflows/installers.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install and upgrade with Windows PowerShell
+        shell: powershell
+        run: .\.github\tests\windows-install.ps1
+
+  unix:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install and upgrade with Bash
+        run: bash .github/tests/unix-install.sh
+      - name: Lint shell scripts
+        if: runner.os == 'Linux'
+        run: shellcheck install.sh .github/scripts/homebrew-cask.sh .github/tests/unix-install.sh

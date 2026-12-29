@@ -13,27 +13,35 @@ Zinc downloads Chrome for Testing and Firefox into `~/.zinc/cache`. You can also
 
 Firefox packages are en-US, starting at version 115. Linux ARM64 requires Firefox 136+ or Chrome for Testing 153.0.8001.0+. Install 7-Zip and put `7z` on PATH for Firefox on Windows. On Linux the browsers require their usual system libraries.
 
-## Quick install
+## Installation
 
-```bash
+Choose one method. All three install a prebuilt [Zinc release](https://github.com/xlsft/zinc/releases) and verify its SHA-256 checksum.
+
+### Homebrew · macOS
+
+```sh
+brew install --cask xlsft/tap/zinc
+```
+
+Update with `brew upgrade --cask xlsft/tap/zinc`.
+
+### curl · macOS and Linux
+
+```sh
 curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | bash
 ```
 
-The binary is installed into `~/.local/bin` by default. To use a different directory:
+Zinc installs to `~/.local/bin`. Add this directory to your `PATH` if needed. To change the destination, replace `| bash` with `| INSTALL_DIR=/your/bin bash`.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | INSTALL_DIR=/usr/local/bin bash
+### PowerShell · Windows x64
+
+```powershell
+irm https://raw.githubusercontent.com/xlsft/zinc/main/install.ps1 | iex
 ```
 
-`install.sh` downloads Go automatically if it is missing or too old and builds `zinc` for your platform. Install `less` separately for paged lists.
+Zinc installs to `%LOCALAPPDATA%\Programs\Zinc\bin` and adds it to your user and current session `PATH`. Set `$env:INSTALL_DIR` before running the command to use a custom directory for the current session without changing your user `PATH`.
 
-## Build from source
-
-```bash
-git clone https://github.com/xlsft/zinc.git
-cd zinc
-go build -o zinc .
-```
+Run `zinc --version` to verify the installation. To update a script installation, repeat the same command you used to install Zinc.
 
 ## Usage
 
@@ -99,6 +107,16 @@ Zinc looks in standard application locations on macOS and Windows and on PATH on
 - Ctrl+C forwards the interrupt to the launched process on Unix and stops it on Windows. Cached builds remain installed.
 
 ## Development
+
+### Build from source
+
+```bash
+git clone https://github.com/xlsft/zinc.git
+cd zinc
+go build -o zinc .
+```
+
+### Tests and lint
 
 ```sh
 go test -race -cover ./...
