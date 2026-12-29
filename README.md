@@ -1,36 +1,38 @@
 <img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome, Chromium, Firefox, Edge and Safari · Go / macOS / Linux / Windows" width="100%">
 
-**Zinc** is a CLI for testing a site across browser versions. Run a specific Chrome for Testing or Firefox build with its own profile, or open the same page in an installed Chromium, Edge or Safari.
+**Zinc** lets you test a site across browser versions from the command line. It downloads Chrome for Testing and Firefox on demand and launches local installations of Chromium, Microsoft Edge and Safari.
 
 ## Quick start
 
-[Install Zinc](#installation), then open a page in Chrome Stable.
+**1. Install Zinc** with [Homebrew](#homebrew-on-macos) on macOS, [curl](#curl-on-macos-and-linux) on macOS or Linux, or [PowerShell](#powershell-on-windows-x64) on Windows.
+
+**2. Open a page in Chrome Stable.** Replace the URL with your app’s address.
 
 ```sh
 zinc run chrome@stable https://example.com
 ```
 
-Zinc downloads the browser on the first run and reuses the build until the channel changes. Replace the URL with your app’s address. To compare the same page in Firefox, run this in a second terminal.
+**3. Compare it in Firefox.** Run this in a second terminal. On Windows, install 7-Zip first and add `7z` to your `PATH`.
 
 ```sh
 zinc run firefox@stable https://example.com
 ```
 
-On Windows, Firefox requires 7-Zip with `7z` on your `PATH`.
+The first run downloads each browser. Later runs reuse the same build until a new version appears on the channel. Each browser version has its own profile.
 
-[Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#development)
+[Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#build-from-source)
 
 ## Installation
 
 Choose one installer. Each verifies the SHA-256 checksum of the [Zinc release](https://github.com/xlsft/zinc/releases).
 
-### macOS · Homebrew
+### Homebrew on macOS
 
 ```sh
 brew install --cask xlsft/tap/zinc
 ```
 
-### macOS and Linux · curl
+### curl on macOS and Linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | bash
@@ -38,7 +40,7 @@ curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | bash
 
 The script installs Zinc in `~/.local/bin`. If your shell can’t find `zinc`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and reopen the terminal. For a custom directory, replace `| bash` with `| INSTALL_DIR=/your/bin bash`.
 
-### Windows x64 · PowerShell
+### PowerShell on Windows x64
 
 ```powershell
 irm https://raw.githubusercontent.com/xlsft/zinc/main/install.ps1 | iex
