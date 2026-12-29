@@ -68,7 +68,15 @@ zinc vitals https://example.com --field --mobile --json
 ```
 
 - **Local** records a single page session using [web-vitals](https://github.com/GoogleChrome/web-vitals). Click or type in the interactive window and keep it open for the observation period. INP needs an interaction and browser support.
-- **Field** sends the supplied URL to the [CrUX API](https://developer.chrome.com/docs/crux/api). Set `CRUX_API_KEY` in the environment. Use a public URL without private query parameters. Results are page-level 75th percentiles over a rolling 28-day period, for desktop by default or phones with `--mobile`. A page with insufficient data returns an error.
+- **Field** requests page-level 75th percentiles over a rolling 28-day period for desktop by default, or phones with `--mobile`. Use `--field` only for public URLs. The request sends the URL, including its query string, to Google. Remove sensitive parameters first.
+
+### Field providers and caching
+
+Without a key, Zinc requests real-user metrics from the [PageSpeed Insights API](https://developers.google.com/speed/docs/insights/v5/get-started). The public quota is shared. Google plans to remove field data from this API. For regular use, set the optional `CRUX_API_KEY` environment variable to query the [CrUX API](https://developer.chrome.com/docs/crux/api/) directly.
+
+`vitals --field` and `report --field` reuse successful field measurements for **24 hours**. Desktop and mobile entries are separate. Empty responses and errors are never cached. Switching providers starts a separate cache. Zinc saves normalized metrics under `~/.zinc/cache/field/`. Cache filenames are hashes, and the stored data excludes URLs and API keys. `zinc cache prune` clears these entries along with downloaded browsers. Local measurements and Lighthouse always run fresh.
+
+If PageSpeed has no data or is unavailable, or Google returns HTTP 429, Zinc warns on stderr. Reports retain any available field records and continue with the local checks. If the requested page data is unavailable from PageSpeed, `vitals --field` runs a local browser session. Check the JSON `source` before using its values as real-user data. Origin metrics never substitute for page metrics. An invalid explicit CrUX key returns an error.
 
 On first use, Zinc fetches the pinned axe-core or web-vitals browser bundle from jsDelivr and verifies its SHA-256 digest. It checks the cached copy before each use.
 
@@ -123,13 +131,13 @@ Choose a new directory for each run. The default is `zinc-report/`. Open `index.
 | --- | --- | --- |
 | Local observations | Two clean sessions, desktop and a 390 × 844 mobile viewport. Each records timings, traffic, console messages, accessibility findings and a screenshot. Firefox uses the viewport size only. | `metrics.json`, `a11y.json`, `network.har`, `console.json`, their `-mobile` counterparts and `screenshots/` |
 | Lighthouse | `--lighthouse` runs both desktop and mobile presets in Chromium. Run `zinc lighthouse install` once. With `--runs 3`, Zinc selects the median Performance run independently for each device. | `lighthouse.html` and `lighthouse.json` for desktop, plus `lighthouse-mobile.html` and `lighthouse-mobile.json`. With `--mobile` the primary files hold mobile results and the other pair uses `-desktop`. |
-| Real users | `--field` sends the requested URL and origin to Google CrUX for desktop and phone data. Requires `CRUX_API_KEY`. Use only public URLs. | `field.json` |
+| Real users | `--field` requests desktop and phone data from PageSpeed Insights or directly from CrUX with an optional key. See [field providers and caching](#field-providers-and-caching). | `field.json` when data is available |
 
 The summary includes Lighthouse scores, FCP, LCP, TBT, CLS, Speed Index, audit counts, estimated savings and examples of affected resources. Open the full Lighthouse HTML files for all audits, the filmstrip and detailed tables. The local viewport checks use your network. Lighthouse uses its own emulation and throttling settings. Scores can differ from [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about).
 
 Field data covers 28 days. Each table shows the 75th percentile and the share of good, intermediate and poor experiences. Zinc keeps page and origin results separate. A missing LCP or CLS prevents assessment. If INP alone is missing, the assessment uses LCP and CLS. Local blocking time cannot substitute for INP.
 
-Reuse a saved snapshot for the same URL with `zinc report https://example.com --field-file artifacts/public/field.json`. This skips CrUX requests. The snapshot retains the original collection period. Only request fresh results with `--field`.
+Reuse a saved snapshot for the same URL with `zinc report https://example.com --field-file artifacts/public/field.json`. This skips all field API requests and preserves the snapshot’s original collection period. Use `--field` for automatic lookups with the 24-hour cache.
 
 Review artifacts before sharing. Screenshots, rendered HTML, URLs, console messages and reports can contain private data.
 

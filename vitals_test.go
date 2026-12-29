@@ -8,6 +8,7 @@ import (
 )
 
 func TestFieldVitals(t *testing.T) {
+	testHome(t)
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Goog-Api-Key") != "testing" || r.URL.RawQuery != "" {
 			t.Error("expected key in header only")

@@ -22,7 +22,7 @@ type vitals struct {
 	INP    *float64        `json:"inp"`
 }
 
-var errNoField = errors.New("CrUX has insufficient data for this page and device")
+var errNoField = errors.New("no real-user data available for this selection")
 
 type cruxResponse struct {
 	Record struct {
@@ -52,6 +52,9 @@ func queryCrUX(endpoint, key, scope, value, device string) (response cruxRespons
 		return response, err
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusTooManyRequests {
+		return response, errFieldQuota
+	}
 	if res.StatusCode == 404 {
 		return response, errNoField
 	}
@@ -64,39 +67,37 @@ func queryCrUX(endpoint, key, scope, value, device string) (response cruxRespons
 	return response, nil
 }
 func fieldVitals(endpoint, target, key string, mobile bool) (v vitals, err error) {
-	if key == "" {
-		return v, errors.New("set CRUX_API_KEY to request field data")
+	u, err := fieldURL(target)
+	if err != nil {
+		return v, err
 	}
 	v.Source = "CrUX p75"
+	if key == "" {
+		v.Source = "PageSpeed Insights / CrUX p75"
+	}
 	v.URL = target
 	v.Device = "DESKTOP"
 	if mobile {
 		v.Device = "PHONE"
 	}
-	response, err := queryCrUX(endpoint, key, "url", target, v.Device)
-	if err != nil {
-		return v, err
+	lookup := fieldLookup{endpoint: endpoint, key: key}
+	data := lookup.get("url", u.String(), v.Device)
+	if lookup.err != nil {
+		return v, lookup.err
 	}
-	v.Period = response.Record.CollectionPeriod
-	for key, dest := range map[string]**float64{"largest_contentful_paint": &v.LCP, "interaction_to_next_paint": &v.INP, "cumulative_layout_shift": &v.CLS} {
-		n := response.Record.Metrics[key].Percentiles.P75
-		if n != "" {
-			value, e := n.Float64()
-			if e != nil {
-				return v, e
-			}
-			*dest = &value
-		}
-	}
+	v.Period = data.Period
+	v.LCP = data.Metrics["LCP"].P75
+	v.CLS = data.Metrics["CLS"].P75
+	v.INP = data.Metrics["INP"].P75
 	if v.LCP == nil && v.CLS == nil && v.INP == nil {
-		return v, errors.New("no CrUX percentiles returned")
+		return v, errNoField
 	}
 	return v, nil
 }
 func vitalsCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("vitals", &o)
-	field := f.Bool("field", false, "query Google CrUX for this URL (requires CRUX_API_KEY)")
+	field := f.Bool("field", false, "query CrUX with CRUX_API_KEY or public PageSpeed without a key")
 	f.BoolVar(&o.visible, "interactive", false, "open a browser to measure interactions")
 	duration := f.Duration("duration", 20*time.Second, "interactive observation window")
 	if target == "" {
@@ -110,12 +111,18 @@ func vitalsCLI(target string, args []string) (int, error) {
 		if o.visible {
 			return 1, errors.New("choose --field or --interactive")
 		}
-		data, err := fieldVitals(cruxEndpoint, target, os.Getenv("CRUX_API_KEY"), o.mobile)
+		endpoint, key := fieldProvider()
+		data, err := fieldVitals(endpoint, target, key, o.mobile)
 		if err != nil {
-			return 1, err
+			if !errors.Is(err, errFieldQuota) && key != "" {
+				return 1, err
+			}
+			fmt.Fprintf(os.Stderr, "warning: %v. Measuring a local session instead.\n", err)
+		} else {
+			v = data
 		}
-		v = data
-	} else {
+	}
+	if v.Source == "" {
 		if o.visible && (*duration <= 0 || *duration >= o.timeout) {
 			return 1, errors.New("use a positive --duration shorter than --timeout")
 		}
@@ -152,7 +159,7 @@ func vitalsCLI(target string, args []string) (int, error) {
 		return 0, outputJSON(o.output, v)
 	}
 	fmt.Printf("%s %s · %s\nLCP %s   CLS %s   INP %s\n", v.Source, v.Device, safeText(v.URL), display(v.LCP, "ms"), display(v.CLS, ""), display(v.INP, "ms"))
-	if v.INP == nil && !*field {
+	if v.INP == nil && v.Source == "local session" {
 		fmt.Println("No interaction recorded. Try --interactive in a supported browser.")
 	}
 	return 0, nil

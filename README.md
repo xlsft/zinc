@@ -87,7 +87,14 @@ zinc lighthouse localhost:3000 --mobile --json -o lighthouse.json
 zinc report localhost:3000 --lighthouse --open
 ```
 
-For public pages, add `--field` with `CRUX_API_KEY` set to include 28 days of real-user data. See [report options and files](docs/audits.md#reports).
+For a public URL, add `--field` to request 28 days of real-user data. Zinc uses PageSpeed Insights without a key or the CrUX API when you set `CRUX_API_KEY`. Both commands share a 24-hour cache. If Google’s quota runs out, Zinc warns you and continues locally.
+
+```sh
+zinc report https://example.com --field
+zinc vitals https://example.com --field --mobile
+```
+
+See [report options and files](docs/audits.md#reports).
 
 [Explore all audit commands](docs/audits.md) · [Screenshots](docs/audits.md#screenshots) · [CI budgets](docs/audits.md#ci-budgets) · [CrUX field data](docs/audits.md#web-vitals)
 
@@ -113,7 +120,7 @@ A target combines a browser with a version or channel, such as `firefox@140` or 
 | `zinc run <target> [args...]` | Download the build if needed, then launch it with the supplied browser arguments. |
 | `zinc run -c <target> [args...]` | Run a cached build. `-c` is short for `--cache`. |
 | `zinc cache list` | Show downloaded builds. |
-| `zinc cache prune` | Delete all downloaded builds and keep their profiles. |
+| `zinc cache prune` | Delete downloaded builds and cached field data. Keep browser profiles. |
 | `zinc --help`, `zinc --version` | Show CLI help or the Zinc version. Short forms are `-h` and `-v`. |
 
 ### Choose a version
@@ -199,7 +206,7 @@ To run two instances of the same build in parallel, give each a different profil
 
 ### Free up disk space
 
-`zinc cache list` shows the downloaded builds in `~/.zinc/cache/`. Run `zinc cache prune` to remove **all downloaded builds and saved channel selections**. Your profiles and system browsers stay in place.
+`zinc cache list` shows the downloaded builds in `~/.zinc/cache/`. Run `zinc cache prune` to remove **all downloaded builds, saved channel selections and cached field measurements**. Your profiles and system browsers stay in place.
 
 If Zinc reports `cache in use`, wait for downloads to finish and close browsers launched from the cache. Ctrl+C forwards the interrupt on Unix and stops the browser process on Windows.
 

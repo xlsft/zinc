@@ -73,58 +73,42 @@ type collectionDate struct{ Year, Month, Day int }
 func (d collectionDate) String() string { return fmt.Sprintf("%04d-%02d-%02d", d.Year, d.Month, d.Day) }
 
 func collectField(endpoint, target, key string) (fieldSnapshot, error) {
-	var result fieldSnapshot
+	u, err := fieldURL(target)
+	if err != nil {
+		return fieldSnapshot{}, err
+	}
+	source := "Google CrUX API"
 	if key == "" {
-		return result, errors.New("set CRUX_API_KEY for --field, or supply --field-file")
+		source = "PageSpeed Insights / CrUX"
 	}
-	u, err := url.Parse(target)
-	if err != nil || u.Hostname() == "" {
-		return result, errors.New("invalid field URL")
-	}
-	u.Fragment = ""
-	target = u.String()
-	result.URL = target
-	result.Source = "Google CrUX API"
-	for _, scope := range []string{"url", "origin"} {
-		for _, device := range []string{"DESKTOP", "PHONE"} {
-			value := target
-			if scope == "origin" {
-				value = u.Scheme + "://" + u.Host
-			}
-			row := fieldRecord{Scope: scope, Device: device, Metrics: map[string]distribution{}}
-			data, err := queryCrUX(endpoint, key, scope, value, device)
-			if errors.Is(err, errNoField) {
-				result.Records = append(result.Records, row)
-				continue
-			}
-			if err != nil {
-				return fieldSnapshot{}, err
-			}
-			var period struct{ FirstDate, LastDate collectionDate }
-			if json.Unmarshal(data.Record.CollectionPeriod, &period) == nil && period.FirstDate.Year > 0 {
-				row.Period = fmt.Sprintf("%s – %s", period.FirstDate, period.LastDate)
-			}
-			for _, metric := range fieldMetrics {
-				m, ok := data.Record.Metrics[metric.id]
-				if !ok || m.Percentiles.P75 == "" {
-					continue
-				}
-				n, e := m.Percentiles.P75.Float64()
-				if e != nil {
-					return fieldSnapshot{}, e
-				}
-				v := distribution{P75: &n}
-				if len(m.Histogram) == 3 {
-					for _, bin := range m.Histogram {
-						v.Shares = append(v.Shares, bin.Density)
-					}
-				}
-				row.Metrics[metric.name] = v
-			}
-			result.Records = append(result.Records, row)
+	out := fieldSnapshot{URL: u.String(), Source: source}
+	var origins []fieldRecord
+	lookup := fieldLookup{endpoint: endpoint, key: key}
+	for _, device := range []string{"DESKTOP", "PHONE"} {
+		page := lookup.get("url", out.URL, device)
+		if len(page.Metrics) > 0 || lookup.err == nil {
+			out.Records = append(out.Records, fieldRecord{Scope: "url", Device: device, Period: page.periodLabel(), Metrics: page.Metrics})
+		}
+		origin := fieldRecord{Scope: "origin", Device: device, Metrics: page.Origin}
+		if key != "" {
+			data := lookup.get("origin", u.Scheme+"://"+u.Host, device)
+			origin.Metrics = data.Metrics
+			origin.Period = data.periodLabel()
+		}
+		if len(origin.Metrics) > 0 || lookup.err == nil {
+			origins = append(origins, origin)
 		}
 	}
-	return result, nil
+	out.Records = append(out.Records, origins...)
+	for _, r := range out.Records {
+		if len(r.Metrics) > 0 {
+			return out, lookup.err
+		}
+	}
+	if lookup.err != nil {
+		return fieldSnapshot{}, lookup.err
+	}
+	return fieldSnapshot{}, errNoField
 }
 
 func readField(path, target string) (fieldSnapshot, error) {

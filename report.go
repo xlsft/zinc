@@ -106,7 +106,7 @@ func reportCLI(target string, args []string) (int, error) {
 	f := flags("report", &o)
 	open := f.Bool("open", false, "open the finished dashboard")
 	lh := f.Bool("lighthouse", false, "include both desktop and mobile Lighthouse profiles")
-	field := f.Bool("field", false, "get page and origin metrics from CrUX (requires CRUX_API_KEY)")
+	field := f.Bool("field", false, "use CrUX with CRUX_API_KEY or public PageSpeed without a key")
 	fieldFile := f.String("field-file", "", "include an existing field.json snapshot for this URL")
 	runs := f.Int("runs", 1, "odd Lighthouse run count per device (1–15)")
 	if target == "" {
@@ -160,15 +160,22 @@ func reportCLI(target string, args []string) (int, error) {
 	}
 	if *field || *fieldFile != "" {
 		if *field {
-			r.Field, err = collectField(cruxEndpoint, target, os.Getenv("CRUX_API_KEY"))
+			endpoint, key := fieldProvider()
+			r.Field, err = collectField(endpoint, target, key)
+			if err != nil && (key == "" || errors.Is(err, errFieldQuota) || errors.Is(err, errNoField)) {
+				fmt.Fprintf(os.Stderr, "warning: %v. Continuing with available measurements.\n", err)
+				err = nil
+			}
 		} else {
 			r.Field, err = readField(*fieldFile, target)
 		}
 		if err != nil {
 			return 1, err
 		}
-		if err = outputJSON(filepath.Join(tmp, "field.json"), r.Field); err != nil {
-			return 1, err
+		if len(r.Field.Records) > 0 {
+			if err = outputJSON(filepath.Join(tmp, "field.json"), r.Field); err != nil {
+				return 1, err
+			}
 		}
 	}
 	src, err := axeSource()

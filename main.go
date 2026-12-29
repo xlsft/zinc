@@ -83,13 +83,13 @@ Usage:
   zinc run [-c | --cache] <target> [args...]  Launch a browser
   zinc list [prefix | browser[@prefix]]       List available builds
   zinc cache list                       List downloaded versions
-  zinc cache prune                      Remove all downloaded versions
+  zinc cache prune                      Remove downloaded builds and cached field data
   zinc a11y <url> [options]             Check accessibility with axe-core
   zinc snap <url> [options]             Capture a screenshot (alias: screenshot)
   zinc check <url> [options]            Measure loading, transfers and page errors
   zinc inspect <url> [options]          Inspect network, console, DOM and resources
   zinc lighthouse <url> [options]       Run Lighthouse (setup: zinc lighthouse install)
-  zinc vitals <url> [options]           Measure local Web Vitals or query CrUX
+  zinc vitals <url> [options]           Measure local or real-user Web Vitals
   zinc compare <a> <b> [options]        Compare URLs, browsers or screenshots
   zinc report <url> [options]           Save an offline dashboard and audit files
   zinc -v, --version                    Print Zinc version
