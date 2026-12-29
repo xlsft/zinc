@@ -80,7 +80,9 @@ func pageURL(s string) (string, error) {
 
 type auditCommand func(string, []string) (int, error)
 
-var audits = map[string]auditCommand{"a11y": a11yCLI}
+var audits = map[string]auditCommand{
+	"snap": snapCLI, "screenshot": snapCLI,
+	"a11y": a11yCLI}
 
 func auditCLI(name string, args []string) (int, error) {
 	if len(args) == 0 || help(args[0]) {
