@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 )
 
@@ -59,71 +60,6 @@ func executable(root string, paths []string) (string, error) {
 	return "", fmt.Errorf("browser executable missing or invalid in %s", root)
 }
 
-func versionDir(version string) (string, error) {
-	if !chromeVersion(version) {
-		return "", fmt.Errorf("invalid Chrome version %q", version)
-	}
-	root, err := cacheRoot()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(root, version), nil
-}
-
-// isCached reports whether the given version is fully downloaded and extracted.
-func isCached(version string) bool {
-	dir, err := versionDir(version)
-	if err != nil {
-		return false
-	}
-	binary, err := findBinary(dir)
-	if err != nil {
-		return false
-	}
-	_, err = os.Stat(binary)
-	return err == nil
-}
-
-// cachedVersions returns the versions fully downloaded in the cache.
-func cachedVersions() ([]string, error) {
-	root, err := cacheRoot()
-	if err != nil {
-		return nil, err
-	}
-	entries, err := os.ReadDir(root)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read cache: %w", err)
-	}
-	var versions []string
-	for _, e := range entries {
-		if !e.IsDir() || !chromeVersion(e.Name()) {
-			continue
-		}
-		dir := filepath.Join(root, e.Name())
-		if _, err := findBinary(dir); err != nil {
-			continue
-		}
-		versions = append(versions, e.Name())
-	}
-	return versions, nil
-}
-
-func cmdCacheList() error {
-	versions, err := cachedVersions()
-	if err != nil {
-		return err
-	}
-	sortStringsDesc(versions)
-	if len(versions) == 0 {
-		fmt.Println("Cache is empty")
-		return nil
-	}
-	for _, v := range versions {
-		fmt.Println(v)
-	}
-	return nil
-}
-
 func cmdCachePrune() error {
 	lock, err := cacheLock(true)
 	if err != nil {
@@ -147,6 +83,42 @@ func cmdCachePrune() error {
 			return fmt.Errorf("cannot remove %s: %w", path, err)
 		}
 		fmt.Println("removed", e.Name())
+	}
+	return nil
+}
+
+func cmdCacheList() error {
+	root, err := cacheRoot()
+	if err != nil {
+		return err
+	}
+	var names []string
+	for name := range managed {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	empty := true
+	for _, name := range names {
+		b, err := managed[name]()
+		if err != nil {
+			continue
+		}
+		versions, err := b.cached(root)
+		if err != nil {
+			return err
+		}
+		sortStringsDesc(versions)
+		for _, v := range versions {
+			empty = false
+			if name == "chrome" {
+				fmt.Println(v)
+			} else {
+				fmt.Println(name + "@" + v)
+			}
+		}
+	}
+	if empty {
+		fmt.Println("Cache is empty")
 	}
 	return nil
 }

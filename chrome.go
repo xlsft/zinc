@@ -2,12 +2,9 @@ package main
 
 import (
 	"fmt"
-	"os"
-	"os/exec"
-	"os/signal"
 	"path/filepath"
 	"runtime"
-	"syscall"
+	"strings"
 )
 
 // platform returns the Chrome for Testing platform identifier for this machine.
@@ -38,56 +35,6 @@ func platform() (string, error) {
 	return "", fmt.Errorf("unsupported platform %s/%s", runtime.GOOS, runtime.GOARCH)
 }
 
-// getDownloadURL finds the download URL for a given exact version and the current platform.
-func getDownloadURL(version string) (string, error) {
-	plat, err := platform()
-	if err != nil {
-		return "", err
-	}
-	data, err := fetchVersions()
-	if err != nil {
-		return "", err
-	}
-	for _, e := range data.Versions {
-		if e.Version != version {
-			continue
-		}
-		for _, d := range e.Downloads["chrome"] {
-			if d.Platform == plat {
-				return d.URL, nil
-			}
-		}
-	}
-	return "", fmt.Errorf("no download found for Chrome %s on %s", version, plat)
-}
-
-// downloadAndExtract fetches the requested Chrome version into the cache.
-func downloadAndExtract(version string) error {
-	url, err := getDownloadURL(version)
-	if err != nil {
-		return err
-	}
-
-	dir, err := versionDir(version)
-	if err != nil {
-		return err
-	}
-
-	return publish("chrome-"+version, dir, chromeExecutablePaths(), func(tmp, dest string) error {
-		archive := filepath.Join(tmp, "chrome.zip")
-		fmt.Fprintf(os.Stderr, "Downloading Chrome %s...\n", version)
-		if err := downloadFile(url, archive); err != nil {
-			return err
-		}
-		return unzip(archive, dest)
-	})
-}
-
-func chromeExecutablePaths() []string {
-	plat, _ := platform()
-	return chromePaths(plat)
-}
-
 func chromePaths(plat string) []string {
 	dir := "chrome-" + plat + "/"
 	switch plat {
@@ -100,98 +47,58 @@ func chromePaths(plat string) []string {
 	}
 }
 
-func findBinary(root string) (string, error) {
+const versionsURL = "https://googlechromelabs.github.io/chrome-for-testing/known-good-versions-with-downloads.json"
+
+// platformDownload describes one download artifact.
+type platformDownload struct {
+	Platform string `json:"platform"`
+	URL      string `json:"url"`
+}
+
+// versionEntry is one entry from the Chrome for Testing versions JSON.
+type versionEntry struct {
+	Version   string                        `json:"version"`
+	Downloads map[string][]platformDownload `json:"downloads"`
+}
+
+// versionsResponse is the top-level JSON returned by Chrome for Testing.
+type versionsResponse struct {
+	Versions []versionEntry `json:"versions"`
+}
+
+func chromeVersion(s string) bool {
+	_, err := parseVersion(s)
+	return err == nil && strings.Count(s, ".") == 3
+}
+
+func chromeBrowser() (browser, error) {
 	plat, err := platform()
 	if err != nil {
-		return "", err
+		return browser{}, err
 	}
-	return executable(root, chromePaths(plat))
-}
-
-func cmdInstall(versionArg string) error {
-	lock, err := cacheLock(false)
-	if err != nil {
-		return err
-	}
-	defer lock.Close()
-	version, err := resolveVersion(versionArg)
-	if err != nil {
-		return err
-	}
-	if isCached(version) {
-		fmt.Printf("Chrome %s is already installed\n", version)
-		return nil
-	}
-	return downloadAndExtract(version)
-}
-
-func cmdRun(versionArg string, args []string, cacheOnly bool) (int, error) {
-	lock, err := cacheLock(false)
-	if err != nil {
-		return 1, err
-	}
-	defer lock.Close()
-	var version string
-	if cacheOnly {
-		version, err = resolveCachedVersion(versionArg)
-	} else {
-		version, err = resolveVersion(versionArg)
-	}
-	if err != nil {
-		return 1, err
-	}
-	if !cacheOnly && !isCached(version) {
-		if err := downloadAndExtract(version); err != nil {
-			return 1, err
-		}
-	}
-	binary, err := findBinaryForVersion(version)
-	if err != nil {
-		return 1, err
-	}
-	return execChrome(binary, args)
-}
-
-func findBinaryForVersion(version string) (string, error) {
-	dir, err := versionDir(version)
-	if err != nil {
-		return "", err
-	}
-	return findBinary(dir)
-}
-
-func execChrome(binary string, args []string) (int, error) {
-	cmd := exec.Command(binary, args...)
-	cmd.Stdin = os.Stdin
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, os.Interrupt, syscall.SIGTERM)
-	defer signal.Stop(sigCh)
-
-	if err := cmd.Start(); err != nil {
-		return 1, fmt.Errorf("failed to start chrome: %w", err)
-	}
-
-	go func() {
-		for sig := range sigCh {
-			if cmd.Process == nil {
-				continue
+	return browser{
+		name: "chrome", paths: chromePaths(plat), valid: chromeVersion,
+		releases: func() (map[string]string, error) {
+			data, err := catalog[versionsResponse]("versions.json", versionsURL)
+			if err != nil {
+				return nil, err
 			}
-			if runtime.GOOS == "windows" {
-				_ = cmd.Process.Kill()
-			} else {
-				_ = cmd.Process.Signal(sig)
+			releases := make(map[string]string)
+			for _, entry := range data.Versions {
+				for _, file := range entry.Downloads["chrome"] {
+					if file.Platform == plat && chromeVersion(entry.Version) && file.URL != "" {
+						releases[entry.Version] = file.URL
+					}
+				}
 			}
-		}
-	}()
-
-	if err := cmd.Wait(); err != nil {
-		if exitErr, ok := err.(*exec.ExitError); ok {
-			return exitErr.ExitCode(), nil
-		}
-		return 1, err
-	}
-	return 0, nil
+			return releases, nil
+		},
+		install: func(version, source, tmp, dest string) error {
+			archive := filepath.Join(tmp, "chrome.zip")
+			if err := downloadFile(source, archive); err != nil {
+				return err
+			}
+			return unzip(archive, dest)
+		},
+	}, nil
 }
