@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"syscall"
 )
@@ -41,4 +42,19 @@ func execBrowser(binary string, args []string) (int, error) {
 		return 1, err
 	}
 	return 0, nil
+}
+
+func profileArgs(name, version string, profile func([]string, string) []string, args []string) ([]string, error) {
+	root, err := zincDir()
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(root, "profiles", name, version)
+	withProfile := profile(args, path)
+	if len(withProfile) != len(args) {
+		if err := os.MkdirAll(path, 0700); err != nil {
+			return nil, err
+		}
+	}
+	return withProfile, nil
 }

@@ -77,6 +77,7 @@ func chromeBrowser() (browser, error) {
 		return browser{}, err
 	}
 	return browser{
+		profile:  chromeProfile,
 		channels: []string{"stable", "beta", "dev", "canary"},
 		channel: func(name string) (string, string, error) {
 			const source = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json"
@@ -126,4 +127,13 @@ func (e versionEntry) download(plat string) string {
 		}
 	}
 	return ""
+}
+
+func chromeProfile(args []string, path string) []string {
+	for _, arg := range args {
+		if arg == "--user-data-dir" || strings.HasPrefix(arg, "--user-data-dir=") {
+			return args
+		}
+	}
+	return append([]string{"--user-data-dir=" + path}, args...)
 }

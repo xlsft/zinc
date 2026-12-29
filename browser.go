@@ -10,6 +10,7 @@ import (
 )
 
 type browser struct {
+	profile  func(args []string, path string) []string
 	name     string
 	channels []string
 	channel  func(string) (version, source string, err error)
@@ -193,6 +194,10 @@ func cmdRun(arg string, args []string, offline bool) (int, error) {
 	}
 	defer lock.Close()
 	build, err := b.ensure(q, offline)
+	if err != nil {
+		return 1, err
+	}
+	args, err = profileArgs(b.name, build.version, b.profile, args)
 	if err != nil {
 		return 1, err
 	}
