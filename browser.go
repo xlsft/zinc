@@ -174,6 +174,9 @@ func (b browser) materialize(cache, version, source string, offline bool) (insta
 }
 
 func cmdInstall(arg string) error {
+	if _, ok := localBrowsers[arg]; ok {
+		return fmt.Errorf("%s is managed outside Zinc, use zinc run %s", arg, arg)
+	}
 	b, q, err := selector(arg, false)
 	if err != nil {
 		return err
@@ -192,6 +195,9 @@ func cmdInstall(arg string) error {
 }
 
 func cmdRun(arg string, args []string, offline bool) (int, error) {
+	if b, ok := localBrowsers[arg]; ok {
+		return b.run(arg, args, offline)
+	}
 	b, q, err := selector(arg, false)
 	if err != nil {
 		return 1, err
@@ -213,6 +219,23 @@ func cmdRun(arg string, args []string, offline bool) (int, error) {
 }
 
 func cmdList(arg string) error {
+	var local []string
+	found := false
+	for key, b := range localBrowsers {
+		if key == arg || strings.HasPrefix(key, arg+"@") {
+			found = true
+			if _, err := b.locate(); err == nil {
+				local = append(local, key)
+			}
+		}
+	}
+	if found {
+		if len(local) == 0 {
+			return printPaged("No local installation found\n")
+		}
+		slices.Sort(local)
+		return printPaged(strings.Join(local, "\n") + "\n")
+	}
 	b, prefix, err := selector(arg, true)
 	if err != nil {
 		return err
