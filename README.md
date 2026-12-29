@@ -1,122 +1,186 @@
 <img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome, Chromium, Firefox, Edge and Safari · Go / macOS / Linux / Windows" width="100%">
 
-A browser version manager written in Go.
+**Zinc** lets you test a site across browser versions from the command line. It downloads Chrome for Testing and Firefox on demand and launches local installations of Chromium, Microsoft Edge and Safari.
 
-Zinc downloads Chrome for Testing and Firefox into `~/.zinc/cache`. You can also launch an installed Chromium, Microsoft Edge, Safari or Safari Technology Preview.
+## Quick start
 
-## Supported platforms
+**1. Install Zinc** with [Homebrew](#homebrew-on-macos) on macOS, [curl](#curl-on-macos-and-linux) on macOS or Linux, or [PowerShell](#powershell-on-windows-x64) on Windows.
 
-- macOS Intel (`darwin/amd64`)
-- macOS Apple Silicon (`darwin/arm64`)
-- Linux x64 and ARM64 (`linux/amd64`, `linux/arm64`)
-- Windows x64 (`windows/amd64`)
+**2. Open a page in Chrome Stable.** Replace the URL with your app’s address.
 
-Firefox packages are en-US, starting at version 115. Linux ARM64 requires Firefox 136+ or Chrome for Testing 153.0.8001.0+. Install 7-Zip and put `7z` on PATH for Firefox on Windows. On Linux the browsers require their usual system libraries.
+```sh
+zinc run chrome@stable https://example.com
+```
+
+**3. Compare it in Firefox.** Run this in a second terminal. On Windows, install 7-Zip first and add `7z` to your `PATH`.
+
+```sh
+zinc run firefox@stable https://example.com
+```
+
+The first run downloads each browser. Later runs reuse the same build until a new version appears on the channel. Each browser version has its own profile.
+
+[Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#build-from-source)
 
 ## Installation
 
-Choose one method. All three install a prebuilt [Zinc release](https://github.com/xlsft/zinc/releases) and verify its SHA-256 checksum.
+Choose one installer. Each verifies the SHA-256 checksum of the [Zinc release](https://github.com/xlsft/zinc/releases).
 
-### Homebrew · macOS
+### Homebrew on macOS
 
 ```sh
 brew install --cask xlsft/tap/zinc
 ```
 
-Update with `brew upgrade --cask xlsft/tap/zinc`.
-
-### curl · macOS and Linux
+### curl on macOS and Linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | bash
 ```
 
-Zinc installs to `~/.local/bin`. Add this directory to your `PATH` if needed. To change the destination, replace `| bash` with `| INSTALL_DIR=/your/bin bash`.
+The script installs Zinc in `~/.local/bin`. If your shell can’t find `zinc`, add `export PATH="$HOME/.local/bin:$PATH"` to your shell profile and reopen the terminal. For a custom directory, replace `| bash` with `| INSTALL_DIR=/your/bin bash`.
 
-### PowerShell · Windows x64
+### PowerShell on Windows x64
 
 ```powershell
 irm https://raw.githubusercontent.com/xlsft/zinc/main/install.ps1 | iex
 ```
 
-Zinc installs to `%LOCALAPPDATA%\Programs\Zinc\bin` and adds it to your user and current session `PATH`. Set `$env:INSTALL_DIR` before running the command to use a custom directory for the current session without changing your user `PATH`.
+The script adds `%LOCALAPPDATA%\Programs\Zinc\bin` to your user `PATH` and the current PowerShell session. If you set `$env:INSTALL_DIR` first, the script installs there and updates `PATH` only for this session.
 
-Run `zinc --version` to verify the installation. To update a script installation, repeat the same command you used to install Zinc.
+### Verify and update
+
+Run `zinc --version` to check the installation. To update, run `brew upgrade --cask xlsft/tap/zinc` or repeat the curl or PowerShell command you used to install Zinc.
+
+## Supported platforms
+
+| Platform | Zinc builds | Browser requirements |
+| --- | --- | --- |
+| macOS | Apple Silicon, Intel | Safari and Safari Technology Preview are macOS-only. |
+| Linux | x64, ARM64 | Install the browser’s runtime libraries. ARM64 requires Chrome for Testing 153.0.8001.0+ or Firefox 136+. |
+| Windows | x64 | Firefox requires 7-Zip with `7z` on `PATH`. |
+
+Zinc downloads Firefox in English (en-US) and verifies each download against Mozilla’s SHA-512 checksum. The minimum version is 115 on all platforms except Linux ARM64.
 
 ## Usage
 
-```text
-zinc install <target>
-zinc run [-c | --cache] <target> [args...]
-zinc list [prefix | browser[@prefix]]
-zinc cache list
-zinc cache prune
-zinc -v, --version
-zinc -h, --help
-```
+A target combines a browser with a version or channel, such as `firefox@140` or `chrome@beta`. **Chrome for Testing is the default.** `zinc run 155` and `zinc run chrome@155` launch the same build.
 
-Existing commands still select Chrome. Add a browser name and `@` to choose a browser explicitly.
+| Command | What it does |
+| --- | --- |
+| `zinc list` | List available Chrome builds for your platform, newest first. |
+| `zinc list firefox` | List Firefox releases, including Extended Support Releases (ESR). |
+| `zinc install <target>` | Download a build without launching it and print its executable path. |
+| `zinc run <target> [args...]` | Download the build if needed, then launch it with the supplied browser arguments. |
+| `zinc run -c <target> [args...]` | Run a cached build. `-c` is short for `--cache`. |
+| `zinc cache list` | Show downloaded builds. |
+| `zinc cache prune` | Delete all downloaded builds and keep their profiles. |
+| `zinc --help`, `zinc --version` | Show CLI help or the Zinc version. Short forms are `-h` and `-v`. |
+
+### Choose a version
+
+| Goal | Chrome for Testing | Firefox |
+| --- | --- | --- |
+| Follow a channel | `chrome@stable`, `chrome@beta`, `chrome@dev`, `chrome@canary` | `firefox@stable`, `firefox@esr` |
+| Get the highest available version | `chrome@latest` (may be Canary) | `firefox@latest` (regular releases) |
+| Get the newest match for a prefix | `chrome@155`, `chrome@155.0.8059` | `firefox@140` (regular releases) |
+| Pin an exact build | `chrome@155.0.8059.84` | `firefox@140.0`, `firefox@140.0.1`, `firefox@140.0esr` |
+
+For Firefox, `140.0` pins the initial release, while `140` picks up patches. Run `zinc list firefox@140` to see both regular and ESR builds in that series.
+
+### Reproduce a bug on a specific build
+
+Find the builds available for your platform. If the list opens in `less`, press `q` to exit.
 
 ```sh
-zinc install latest
-zinc install 149.0.7827.196
-zinc run 115 --version
-zinc run -c 115 --version
-zinc run latest https://example.com
-zinc list 115.0.5790
-
-zinc install chrome@stable
-zinc run chrome@beta https://example.com
-zinc run -c chrome@stable --version
-
-zinc list firefox
-zinc list firefox@140
-zinc install firefox@esr
-zinc run firefox@140 --version
-zinc run --cache firefox@esr --version
+zinc list 155.0.8059
 ```
 
-| Browser | Version selection |
-| --- | --- |
-| Chrome for Testing | `latest` selects the highest available version, which may be Canary. Use `stable`, `beta`, `dev` or `canary` for a channel. Four components select an exact build. Shorter strings such as `115` and `115.0.5790` select the newest matching prefix. |
-| Firefox | `latest` and major prefixes select regular releases. Use `stable` or `esr` for the current release in each channel. Specify an exact version such as `140.0`, `140.0.1` or `140.0esr` to pin a build. |
+Copy a full version from the output and open your app in that build.
 
-`zinc list` prints newest first and uses `less` in a terminal when available. The Firefox list includes regular and ESR releases.
+```sh
+zinc run 155.0.8059.84 http://localhost:3000
+```
 
-Put `-c` or `--cache` before the target to prevent Zinc from contacting the network. In that mode `latest` and prefixes search only installed builds, including Firefox ESR. Named channels use the last successful installation or run through that channel. A missing build or unknown channel fails without starting a browser. Browser networking is independent of this flag.
+To check which build a channel resolves to without downloading the browser, run `zinc list chrome@stable` or `zinc list firefox@esr`. Zinc caches the version catalogs for one hour.
+
+### Pass flags to the browser
+
+Put Zinc options before the target and browser options after it. This command prints the page’s HTML without opening a window.
+
+```sh
+zinc run chrome@stable --headless --dump-dom https://example.com
+```
 
 ## Installed browsers
+
+Zinc can launch browsers you installed separately. Use `list` to see what Zinc detects, then pass a target from the output to `run`.
 
 ```sh
 zinc list edge
 zinc run edge@system https://example.com
-zinc run chromium@system --version
-zinc list safari
-zinc run safari@system https://example.com
-zinc run safari@preview --version
 ```
 
-Zinc looks in standard application locations on macOS and Windows and on PATH on Linux. Local browsers support `list` and `run` only. Safari and Safari Technology Preview are macOS-only. They accept HTTP(S) URLs or `--version` and use their existing profiles. Zinc hands Safari URLs to macOS and exits.
+| Browser | Detect | Launch target |
+| --- | --- | --- |
+| Chromium | `zinc list chromium` | `chromium@system` |
+| Microsoft Edge | `zinc list edge` | `edge@system` |
+| Safari and Safari Technology Preview | `zinc list safari` | `safari@system`, `safari@preview` |
+
+If you see `No local installation found`, check the standard application folders on macOS and Windows or your `PATH` on Linux. These browsers support only `list` and `run`. Omit `--cache` when launching them.
+
+Safari accepts HTTP(S) URLs or `--version`. Zinc hands the URLs to macOS and exits. To check the version of Safari Technology Preview, run `zinc run safari@preview --version`.
 
 ## Cache and profiles
 
-- New downloads live under `~/.zinc/cache/<browser>/<os>-<arch>/<version>/`. Zinc also reads existing Chrome installs from `~/.zinc/cache/<version>/`.
-- Catalogs under `~/.zinc/` refresh after one hour. Firefox downloads are checked against Mozilla's SHA-512 sums.
-- Chrome and Firefox use separate profiles under `~/.zinc/profiles/<browser>/<version>/`. Pass `--user-data-dir=PATH` for Chrome or `--profile PATH` for Firefox to use your own. For parallel runs of the same version, supply distinct directories.
-- `zinc cache list` keeps bare Chrome versions and prefixes Firefox entries with `firefox@`. `zinc cache prune` removes all downloaded builds and channel selections while preserving profiles and system installations. It refuses to run while Zinc is installing or running a managed browser.
-- Ctrl+C forwards the interrupt to the launched process on Unix and stops it on Windows. Cached builds remain installed.
+### Run offline
+
+Download a browser while connected, then use `--cache` to launch it without checking for updates. For example, prepare Firefox ESR for a local app.
+
+```sh
+zinc install firefox@esr
+zinc cache list
+zinc run --cache firefox@esr http://localhost:3000
+```
+
+`--cache` stops Zinc from making network requests. The browser controls its own network access.
+
+- **Channels** such as `firefox@esr` use the last build installed or run through that channel.
+- **Prefixes and `latest`** select the newest matching cached build, including Firefox ESR.
+- **Exact versions** must be present in `zinc cache list`. Copy a line directly into `zinc run -c <target>`. Chrome entries are plain version numbers.
+
+If no build matches, run `zinc install <target>` online first.
+
+### Keep sessions separate
+
+Chrome and Firefox reuse a profile for each browser version in `~/.zinc/profiles/<browser>/<version>/`. Zinc creates a separate profile for each of Edge and Chromium. Safari uses your existing profile.
+
+To run two instances of the same build in parallel, give each a different profile directory. Use `--user-data-dir=PATH` for Chrome, Edge or Chromium and `--profile PATH` for Firefox.
+
+### Free up disk space
+
+`zinc cache list` shows the downloaded builds in `~/.zinc/cache/`. Run `zinc cache prune` to remove **all downloaded builds and saved channel selections**. Your profiles and system browsers stay in place.
+
+If Zinc reports `cache in use`, wait for downloads to finish and close browsers launched from the cache. Ctrl+C forwards the interrupt on Unix and stops the browser process on Windows.
 
 ## Development
 
 ### Build from source
 
-```bash
+Use Go 1.22 or later and Git. From the repository root, `go build .` creates `zinc` on macOS and Linux or `zinc.exe` on Windows.
+
+```sh
 git clone https://github.com/xlsft/zinc.git
 cd zinc
-go build -o zinc .
+go build .
+./zinc --help
 ```
 
+In PowerShell, run `.\zinc.exe --help` to check the local build.
+
 ### Tests and lint
+
+Run these checks before opening a pull request. The race detector requires a C compiler. `gofmt -l .` prints files that need formatting.
 
 ```sh
 go test -race -cover ./...
@@ -124,4 +188,4 @@ go vet ./...
 gofmt -l .
 ```
 
-CI also runs Staticcheck and ShellCheck. Ready pull requests and pushes to main test real Chrome Stable and Firefox ESR installations on Linux, macOS and Windows.
+[CI](.github/workflows/ci.yml) also runs Staticcheck and ShellCheck. On pushes to `main` and pull requests ready for review, it installs Chrome Stable and Firefox ESR on Linux, macOS and Windows. [Installer tests](.github/workflows/installers.yml) cover the Bash and PowerShell scripts.
