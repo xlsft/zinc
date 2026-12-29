@@ -25,11 +25,15 @@ h1 {font-size:clamp(18px,2.2vw,24px); line-height:1.35; margin:36px 0 6px}
 h2,caption {font-size:16px; font-weight:700; text-align:left; padding-bottom:8px}
 header,p,figcaption,th {color:var(--muted)}
 section {margin-top:32px}
-.tables {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr)); gap:28px 48px}
+.tables {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(370px,100%),1fr)); gap:28px 48px}
 table {width:100%; align-self:start}
 th,td {padding:4px 0}
+.tables>*, table {min-width:0}
+.note {font-size:12px; margin-top:12px}
+h3 {font-size:14px; margin:6px 0}
+th+th {text-align:right}
 th {font-weight:400; text-align:left}
-td {padding-left:12px; text-align:right; white-space:nowrap}
+td {padding-left:12px; text-align:right}
 details,section>p+p {margin-top:8px}
 summary {cursor:pointer}
 summary:focus-visible {outline:2px solid #2b7fff}
@@ -42,6 +46,9 @@ figcaption {margin-top:6px}
 @media(max-width:660px) {
   body {padding:20px 16px; font-size:13px}
   header svg {width:142px}
+  td {padding-left:4px}
+  table {font-size:12px}
+  th,td {overflow-wrap:anywhere}
   .shots {grid-template-columns:1fr}
   .shots figure+figure {max-width:240px}
 }
@@ -58,40 +65,74 @@ figcaption {margin-top:6px}
   <span>Page report</span>
 </header>
 <main>
-{{with .Metrics}}
-<h1>{{.URL}}</h1>
-<p>{{browser .Browser}}{{if ne .Version "system"}} {{.Version}}{{end}} · {{dimensions .Viewport}} · Local measurement</p>
-<section class="tables" aria-label="Measurements">
+<h1>{{.Metrics.URL}}</h1>
+<p>{{browser .Metrics.Browser}}{{if ne .Metrics.Version "system"}} {{.Metrics.Version}}{{end}} · Desktop {{dimensions .Metrics.Viewport}} · Mobile {{dimensions .Phone.Metrics.Viewport}}</p>
+<p>Local measurement · Desktop {{.Captured}} · Mobile {{.Phone.Captured}}</p>
+{{if ne .Phone.Metrics.URL .Metrics.URL}}<p>Mobile destination · {{urlLabel .Phone.Metrics.URL}}</p>{{end}}
+{{with .Field.Records}}
+<section>
+  <h2>Core Web Vitals · Real users</h2>
+  <p>{{$.Field.Source}} · p75 over 28 days. Shares may not sum to 100%.</p>
+  <div class="tables">
+  {{range .}}
+    <div>
+      <h3>{{if eq .Scope "url"}}Page{{else}}Origin{{end}} · {{if eq .Device "PHONE"}}Mobile{{else}}Desktop{{end}} · {{.Assessment}}</h3>
+      {{if .Period}}<p class="note">{{.Period}}</p>{{end}}
+      {{if .Metrics}}<table>
+        <tr><th>Metric</th><th>p75</th><th>Good</th><th>Needs work</th><th>Poor</th></tr>
+        {{range .Rows}}<tr><th>{{.Metric}}</th><td>{{.Value}}</td><td>{{.Good}}</td><td>{{.Improve}}</td><td>{{.Poor}}</td></tr>{{end}}
+      </table>{{end}}
+    </div>
+  {{end}}
+  </div>
+</section>
+{{else}}<p class="note">No field data included. These results describe lab runs only.</p>{{end}}
+<section class="tables" aria-label="Local measurements">
   <table>
     <caption>Performance</caption>
-    <tr><th>TTFB</th><td>{{printf "%.0f" .TTFB}} ms</td></tr>
-    <tr><th>FCP</th><td>{{value .FCP "ms"}}</td></tr>
-    <tr><th>LCP</th><td>{{value .LCP "ms"}}</td></tr>
-    <tr><th>CLS</th><td>{{value .CLS ""}}</td></tr>
-    <tr><th>DOMContentLoaded</th><td>{{printf "%.0f" .DOM}} ms</td></tr>
-    <tr><th>Load</th><td>{{printf "%.0f" .Load}} ms</td></tr>
+    {{template "compare" localRows .}}
   </table>
   <table>
     <caption>Network</caption>
-    <tr><th>Requests</th><td>{{.Requests}}</td></tr>
-    <tr><th>Transferred</th><td>{{kb .Bytes}} KB</td></tr>
-    <tr><th>JavaScript</th><td>{{kb .JS}} KB</td></tr>
-    <tr><th>CSS</th><td>{{kb .CSS}} KB</td></tr>
-    <tr><th>Failed requests</th><td>{{.Failed}}</td></tr>
-    <tr><th>Broken images</th><td>{{.Broken}}</td></tr>
+    {{template "compare" networkRows .}}
   </table>
-{{end}}
-  {{with .Lighthouse.Categories}}
-  <table>
-    <caption>Lighthouse</caption>
-    {{range .}}<tr><th>{{.Title}}</th><td>{{if .Score}}{{score .Score}} / 100{{else}}n/a{{end}}</td></tr>
-    {{end}}
-  </table>
-  {{end}}
 </section>
-{{with .Audit}}
+<p class="note">¹ Observed blocking after FCP during this local run. Lighthouse calculates TBT separately.</p>
+{{if .Lighthouse.Categories}}
+<section class="tables">
+  <table><caption>Lighthouse</caption>{{template "compare" .Scores}}</table>
+  <table><caption>Lab metrics</caption>{{template "compare" .LabMetrics}}</table>
+</section>
 <section>
-  <h2>Accessibility</h2>
+  <h2>Insights and diagnostics</h2>
+  <p>Estimated savings can overlap. See the full Lighthouse reports in the archive for all checks and the loading filmstrip.</p>
+  <div class="tables">
+    <div><h3>Desktop</h3>{{template "lab" .Lighthouse}}</div>
+    <div><h3>Mobile</h3>{{template "lab" .MobileLH}}</div>
+  </div>
+</section>
+{{end}}
+{{define "lab"}}
+  <p class="note">Lighthouse {{.LighthouseVersion}} · {{.FetchTime}}</p>
+  {{with .Coverage}}
+    <p>{{.Total}} audits · {{.Passed}} passed · {{.Review}} to improve · {{.Info}} metrics and notes · {{.NA}} not applicable · {{.Errors}} errors</p>
+    {{if .Manual}}<details><summary>{{.Manual}} manual checks</summary>{{range .ManualChecks}}<p>{{.}}</p>{{end}}</details>{{end}}
+  {{end}}
+  {{with .ConfigSettings}}<p class="note">{{.ScreenEmulation.Width}} × {{.ScreenEmulation.Height}} · {{.ThrottlingMethod}} · {{.Throttling.RttMs}} ms RTT · {{.Throttling.ThroughputKbps}} Kbps · {{.Throttling.CPUSlowdownMultiplier}}× CPU slowdown</p>{{end}}
+  <p class="note">{{.UserAgent}}</p>
+  {{range .RunWarnings}}<p class="alert">{{.}}</p>{{end}}
+  {{range .Findings}}<details>
+    <summary>{{.Title}}{{if .Value}} · <b>{{.Value}}</b>{{end}}</summary>
+    <p>{{.Category}} · {{.Reason}}</p>
+    {{range .Examples}}<p>{{.}}</p>{{end}}
+  </details>{{end}}
+{{end}}
+<section><h2>Accessibility · axe-core</h2>
+<div class="tables">
+<div><h3>Desktop</h3>{{template "axe" .Audit}}</div>
+<div><h3>Mobile</h3>{{template "axe" .Phone.Audit}}</div>
+</div></section>
+{{define "axe"}}
   <p>{{.Passed}} passed · {{len .Violations}} failed · {{len .Incomplete}} for review</p>
   {{range .Violations}}<details>
     <summary><b class="alert">{{.Impact}}</b> · {{.ID}} · {{.Help}} ({{len .Nodes}})</summary>
@@ -101,14 +142,27 @@ figcaption {margin-top:6px}
     <summary>Review · {{.ID}} · {{.Help}} ({{len .Nodes}})</summary>
     {{template "nodes" .}}
   </details>{{end}}
-</section>
 {{end}}
 <section>
-  <h2>Diagnostics</h2>
+  <h2>Network and console</h2>
+  <div class="tables">
+    <div><h3>Desktop</h3>{{template "trace" .}}</div>
+    <div><h3>Mobile</h3>{{template "trace" .Phone}}</div>
+  </div>
+</section>
+{{define "trace"}}
   {{range .Trace.Network}}{{if or (ge .Status 400) .Error}}<p><b class="alert">{{if .Status}}{{.Status}}{{else}}Failed{{end}}</b> {{urlLabel .URL}} {{.Error}}</p>{{end}}{{end}}
   {{range .Trace.Console}}<p><b>{{.Level}}</b> {{.Text}}</p>{{end}}
   {{if and (not .Trace.Console) (not .Metrics.Failed)}}<p>No console messages or failed requests.</p>{{end}}
-</section>
+  {{if .Trace.Network}}
+  <details><summary>Largest transfers</summary>{{template "requests" top .Trace false}}</details>
+  <details><summary>Slowest requests</summary>{{template "requests" top .Trace true}}</details>
+  {{end}}
+{{end}}
+{{define "requests"}}<table class="resources"><tr><th>Resource</th><th>Size</th><th>Time</th></tr>
+{{range .}}<tr><th>{{urlLabel .URL}}</th><td>{{kb .Bytes}}</td><td>{{printf "%.0f" .Duration}} ms</td></tr>{{end}}</table>{{end}}
+{{define "compare"}}<tr><th>Metric</th><th>Desktop</th><th>Mobile</th></tr>
+{{range .}}<tr><th>{{.Label}}</th><td>{{.Desktop}}</td><td>{{.Mobile}}</td></tr>{{end}}{{end}}
 <section class="shots" aria-label="Page previews">
   <figure><img alt="Desktop capture" {{with .Desktop}}{{if .JPEG}}src="data:image/jpeg;base64,{{.Data}}"{{else}}src="data:image/png;base64,{{.Data}}"{{end}}{{end}}><figcaption>Desktop</figcaption></figure>
   <figure><img alt="Mobile capture" {{with .Mobile}}{{if .JPEG}}src="data:image/jpeg;base64,{{.Data}}"{{else}}src="data:image/png;base64,{{.Data}}"{{end}}{{end}}><figcaption>Mobile</figcaption></figure>

@@ -77,14 +77,17 @@ zinc snap localhost:3000 --full -o home.png
 | Measure Web Vitals while interacting with the page | `zinc vitals localhost:3000 --interactive` |
 | Inspect requests and console output | `zinc inspect localhost:3000 --network --console` |
 | Compare browsers | `zinc compare localhost:3000 --browsers chrome@stable,firefox@esr` |
-| Open an offline dashboard | `zinc report localhost:3000 --open` |
+| Compare desktop and mobile measurements offline | `zinc report localhost:3000 --open` |
 
 For a full Lighthouse audit, install the optional runner once with Node.js 22.19+ and npm.
 
 ```sh
 zinc lighthouse install
 zinc lighthouse localhost:3000 --mobile --json -o lighthouse.json
+zinc report localhost:3000 --lighthouse --open
 ```
+
+For public pages, add `--field` with `CRUX_API_KEY` set to include 28 days of real-user data. See [report options and files](docs/audits.md#reports).
 
 [Explore all audit commands](docs/audits.md) · [Screenshots](docs/audits.md#screenshots) · [CI budgets](docs/audits.md#ci-budgets) · [CrUX field data](docs/audits.md#web-vitals)
 

@@ -94,3 +94,15 @@ func TestReportPreview(t *testing.T) {
 		t.Fatal("small PNG was re-encoded")
 	}
 }
+
+func TestReportProfiles(t *testing.T) {
+	r := report{Metrics: metrics{Viewport: "1440x900", Requests: 42}, Phone: pageSample{Metrics: metrics{Viewport: "390x844", Requests: 17}}}
+	r.Trace.Network = []*request{{URL: "https://example.com/first?token=secret", Duration: 10}, {URL: "https://example.com/second", Bytes: 300}}
+	if topRequests(r.Trace, false)[0].Bytes != 300 || topRequests(r.Trace, true)[0].Duration != 10 || r.Trace.Network[0].Duration != 10 {
+		t.Fatal("ranking mutated HAR order")
+	}
+	body, err := render(r)
+	if err != nil || !bytes.Contains(body, []byte("Requests</th><td>42</td><td>17")) || bytes.Contains(body, []byte("secret")) {
+		t.Fatal("missing comparison or exposed query", err)
+	}
+}

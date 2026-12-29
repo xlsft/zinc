@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"errors"
+	"flag"
 	"fmt"
 	"html/template"
 	"image"
@@ -29,11 +30,14 @@ var dashboard string
 var reportFont []byte
 
 type report struct {
-	Metrics         metrics
-	Audit           accessibility
-	Trace           telemetry
-	Desktop, Mobile preview
-	Lighthouse      lhResult
+	Field                fieldSnapshot
+	Metrics              metrics
+	Audit                accessibility
+	Trace                telemetry
+	Desktop, Mobile      preview
+	Lighthouse, MobileLH lhResult
+	Phone                pageSample
+	Captured             string
 }
 
 type preview struct {
@@ -82,10 +86,13 @@ func render(r report) ([]byte, error) {
 		"browser":    browserLabel,
 		"dimensions": func(s string) string { return strings.Replace(s, "x", " × ", 1) },
 		"value":      display,
-		"score":      func(n *float64) string { return fmt.Sprintf("%.0f", *n*100) },
-		"font":       func() string { return base64.StdEncoding.EncodeToString(reportFont) },
-		"kb":         func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/1000) },
-		"urlLabel":   cleanURL,
+
+		"font":        func() string { return base64.StdEncoding.EncodeToString(reportFont) },
+		"kb":          kb,
+		"top":         topRequests,
+		"localRows":   report.localRows,
+		"networkRows": report.networkRows,
+		"urlLabel":    cleanURL,
 	}).Parse(dashboard)
 	if err != nil {
 		return nil, err
@@ -98,12 +105,33 @@ func reportCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("report", &o)
 	open := f.Bool("open", false, "open the finished dashboard")
-	lh := f.Bool("lighthouse", false, "also run Lighthouse and include its raw reports")
+	lh := f.Bool("lighthouse", false, "include both desktop and mobile Lighthouse profiles")
+	field := f.Bool("field", false, "get page and origin metrics from CrUX (requires CRUX_API_KEY)")
+	fieldFile := f.String("field-file", "", "include an existing field.json snapshot for this URL")
+	runs := f.Int("runs", 1, "odd Lighthouse run count per device (1–15)")
 	if target == "" {
 		return showFlags(f)
 	}
 	if err := o.parse(f, args); err != nil {
 		return 1, err
+	}
+	if *runs < 1 || *runs > 15 || *runs%2 == 0 || (*runs != 1 && !*lh) {
+		return 1, errors.New("use --lighthouse with an odd run count from 1 to 15")
+	}
+	if o.mobile {
+		w, h := 1440, 900
+		f.Visit(func(fl *flag.Flag) {
+			switch fl.Name {
+			case "width":
+				w = o.width
+			case "height":
+				h = o.height
+			}
+		})
+		o.width, o.height = w, h
+		if !validSize(w, h) {
+			return 1, errors.New("invalid desktop viewport")
+		}
 	}
 	if o.output == "" {
 		o.output = "zinc-report"
@@ -126,49 +154,52 @@ func reportCLI(target string, args []string) (int, error) {
 	if err = os.Mkdir(filepath.Join(tmp, "screenshots"), 0700); err != nil {
 		return 1, err
 	}
+	var r report
+	if *field && *fieldFile != "" {
+		return 1, errors.New("choose --field or --field-file")
+	}
+	if *field || *fieldFile != "" {
+		if *field {
+			r.Field, err = collectField(cruxEndpoint, target, os.Getenv("CRUX_API_KEY"))
+		} else {
+			r.Field, err = readField(*fieldFile, target)
+		}
+		if err != nil {
+			return 1, err
+		}
+		if err = outputJSON(filepath.Join(tmp, "field.json"), r.Field); err != nil {
+			return 1, err
+		}
+	}
 	src, err := axeSource()
 	if err != nil {
 		return 1, err
 	}
-	var r report
 	for _, device := range []string{"desktop", "mobile"} {
 		sel := o
-		if device == "mobile" {
+		sel.mobile = device == "mobile"
+		if sel.mobile {
 			sel.width, sel.height = 390, 844
-			sel.mobile = true
-		} else {
-			sel.mobile = false
 		}
 		err = sel.withBrowser(func(ctx context.Context, p *page) error {
-			if device == "desktop" {
-				m, t, err := sel.measure(ctx, p, target)
-				if err != nil {
-					return err
-				}
-				r.Metrics, r.Trace = m, t
-			} else {
-				if p.Firefox {
-					sel.mobile = false
-				}
-				if err := sel.load(ctx, p, target); err != nil {
-					return err
-				}
+			if p.Firefox {
+				sel.mobile = false
 			}
-			buf, err := p.Screenshot("png", false, nil)
+			s, buf, err := sel.sample(ctx, p, target, src)
 			if err != nil {
-				return err
+				return fmt.Errorf("%s: %w", device, err)
 			}
 			if err = write("screenshots/"+device+".png", buf); err != nil {
 				return err
 			}
-
-			if device == "desktop" {
-				r.Desktop = thumbnail(buf, 820)
-				r.Audit, err = scanAxe(p, src, "")
-			} else {
+			if device == "mobile" {
+				r.Phone = s
 				r.Mobile = thumbnail(buf, 240)
+				return s.save(tmp, "-mobile")
 			}
-			return err
+			r.Metrics, r.Trace, r.Audit, r.Captured = s.Metrics, s.Trace, s.Audit, s.Captured
+			r.Desktop = thumbnail(buf, 820)
+			return s.save(tmp, "")
 		})
 		if err != nil {
 			return 1, err
@@ -176,22 +207,35 @@ func reportCLI(target string, args []string) (int, error) {
 	}
 	if *lh {
 		o.timeout = max(o.timeout, 3*time.Minute)
-		data, html, parsed, err := lighthouse(o, target, 1)
-		if err != nil {
-			return 1, err
+		for _, mobile := range []bool{false, true} {
+			sel := o
+			sel.mobile = mobile
+			data, html, parsed, err := lighthouse(sel, target, *runs)
+			if err != nil {
+				return 1, err
+			}
+			// Preserve the requested profile at the original file paths.
+			name := "lighthouse"
+			if mobile != o.mobile {
+				if mobile {
+					name += "-mobile"
+				} else {
+					name += "-desktop"
+				}
+			}
+			if err = write(name+".json", data); err != nil {
+				return 1, err
+			}
+			if err = write(name+".html", html); err != nil {
+				return 1, err
+			}
+			if mobile {
+				r.MobileLH = parsed
+			} else {
+				r.Lighthouse = parsed
+			}
 		}
-		if err = write("lighthouse.json", data); err != nil {
-			return 1, err
-		}
-		if err = write("lighthouse.html", html); err != nil {
-			return 1, err
-		}
-		r.Lighthouse = parsed
-	}
-	for name, val := range map[string]any{"metrics.json": r.Metrics, "network.har": r.Trace.har(), "console.json": r.Trace.Console, "a11y.json": r.Audit} {
-		if err = outputJSON(filepath.Join(tmp, name), val); err != nil {
-			return 1, err
-		}
+
 	}
 	body, err := render(r)
 	if err != nil {
@@ -210,7 +254,7 @@ func reportCLI(target string, args []string) (int, error) {
 		}
 	}
 	if o.json {
-		return 0, outputJSON("", obj{"file": path, "metrics": r.Metrics, "violations": len(r.Audit.Violations)})
+		return 0, outputJSON("", obj{"file": path, "metrics": r.Metrics, "violations": len(r.Audit.Violations), "mobileMetrics": r.Phone.Metrics, "mobileViolations": len(r.Phone.Audit.Violations)})
 	}
 	fmt.Println(path)
 	return 0, nil

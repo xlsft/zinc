@@ -52,18 +52,6 @@ for (let i=0;i<Number(count);i++) {
 }
 `
 
-type lhResult struct {
-	Categories map[string]struct {
-		Title string
-		Score *float64
-	}
-	Audits map[string]struct {
-		Title        string
-		Score        *float64
-		DisplayValue string
-	}
-}
-
 func lighthouse(o options, target string, runs int) ([]byte, []byte, lhResult, error) {
 	var parsed lhResult
 	dir, err := lighthouseDir()
