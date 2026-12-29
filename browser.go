@@ -5,11 +5,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 )
 
 type browser struct {
 	name     string
+	channels []string
+	channel  func(string) (version, source string, err error)
 	paths    []string
 	valid    func(version string) bool
 	releases func() (map[string]string, error) // exact version -> platform download
@@ -97,6 +100,30 @@ func (b browser) ensure(query string, offline bool) (installed, error) {
 	if err != nil {
 		return installed{}, err
 	}
+	if slices.Contains(b.channels, query) {
+		alias := filepath.Join(b.root(cache), "channel-"+query)
+		if offline {
+			data, err := os.ReadFile(alias)
+			if err != nil {
+				return installed{}, fmt.Errorf("no cached %s %s channel", b.name, query)
+			}
+			version := string(data)
+			path, err := b.binary(cache, version)
+			return installed{version, path}, err
+		}
+		version, source, err := b.channel(query)
+		if err != nil {
+			return installed{}, err
+		}
+		build, err := b.materialize(cache, version, source, false)
+		if err != nil {
+			return installed{}, err
+		}
+		if err := os.MkdirAll(b.root(cache), 0755); err != nil {
+			return installed{}, err
+		}
+		return build, writeAtomic(alias, []byte(version))
+	}
 	if b.valid(query) {
 		if path, err := b.binary(cache, query); err == nil {
 			return installed{query, path}, nil
@@ -117,6 +144,10 @@ func (b browser) ensure(query string, offline bool) (installed, error) {
 	if err != nil {
 		return installed{}, fmt.Errorf("%s: %w", b.name, err)
 	}
+	return b.materialize(cache, version, downloads[version], offline)
+}
+
+func (b browser) materialize(cache, version, source string, offline bool) (installed, error) {
 	path, err := b.binary(cache, version)
 	if err == nil || offline || !b.valid(version) {
 		return installed{version, path}, err
@@ -124,7 +155,7 @@ func (b browser) ensure(query string, offline bool) (installed, error) {
 	dir := filepath.Join(b.root(cache), version)
 	err = publish(b.name+"-"+version, dir, b.paths, func(tmp, dest string) error {
 		fmt.Fprintf(os.Stderr, "Downloading %s %s...\n", b.name, version)
-		return b.install(version, downloads[version], tmp, dest)
+		return b.install(version, source, tmp, dest)
 	})
 	if err != nil {
 		return installed{}, err
@@ -172,6 +203,13 @@ func cmdList(arg string) error {
 	b, prefix, err := selector(arg, true)
 	if err != nil {
 		return err
+	}
+	if slices.Contains(b.channels, prefix) {
+		version, _, err := b.channel(prefix)
+		if err != nil {
+			return err
+		}
+		return printPaged(version + "\n")
 	}
 	releases, err := b.releases()
 	if err != nil {

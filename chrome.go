@@ -77,6 +77,22 @@ func chromeBrowser() (browser, error) {
 		return browser{}, err
 	}
 	return browser{
+		channels: []string{"stable", "beta", "dev", "canary"},
+		channel: func(name string) (string, string, error) {
+			const source = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json"
+			data, err := catalog[struct{ Channels map[string]versionEntry }]("chrome-channels.json", source)
+			if err != nil {
+				return "", "", err
+			}
+			for key, entry := range data.Channels {
+				if strings.EqualFold(key, name) {
+					if url := entry.download(plat); url != "" {
+						return entry.Version, url, nil
+					}
+				}
+			}
+			return "", "", fmt.Errorf("no Chrome %s build on %s", name, plat)
+		},
 		name: "chrome", paths: chromePaths(plat), valid: chromeVersion,
 		releases: func() (map[string]string, error) {
 			data, err := catalog[versionsResponse]("versions.json", versionsURL)
@@ -85,10 +101,8 @@ func chromeBrowser() (browser, error) {
 			}
 			releases := make(map[string]string)
 			for _, entry := range data.Versions {
-				for _, file := range entry.Downloads["chrome"] {
-					if file.Platform == plat && chromeVersion(entry.Version) && file.URL != "" {
-						releases[entry.Version] = file.URL
-					}
+				if url := entry.download(plat); url != "" {
+					releases[entry.Version] = url
 				}
 			}
 			return releases, nil
@@ -101,4 +115,15 @@ func chromeBrowser() (browser, error) {
 			return unzip(archive, dest)
 		},
 	}, nil
+}
+
+func (e versionEntry) download(plat string) string {
+	if chromeVersion(e.Version) {
+		for _, file := range e.Downloads["chrome"] {
+			if file.Platform == plat && strings.HasPrefix(file.URL, "https://storage.googleapis.com/chrome-for-testing-public/"+e.Version+"/"+plat+"/") {
+				return file.URL
+			}
+		}
+	}
+	return ""
 }
