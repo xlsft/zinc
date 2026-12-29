@@ -90,6 +90,7 @@ Usage:
   zinc inspect <url> [options]          Inspect network, console, DOM and resources
   zinc lighthouse <url> [options]       Run Lighthouse (setup: zinc lighthouse install)
   zinc vitals <url> [options]           Measure local Web Vitals or query CrUX
+  zinc compare <a> <b> [options]        Compare URLs, browsers or screenshots
   zinc -v, --version                    Print Zinc version
   zinc -h, --help                       Print usage
 

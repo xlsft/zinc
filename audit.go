@@ -81,6 +81,8 @@ func pageURL(s string) (string, error) {
 type auditCommand func(string, []string) (int, error)
 
 var audits = map[string]auditCommand{
+	"compare": compareCLI,
+
 	"vitals": vitalsCLI,
 
 	"lighthouse": lighthouseCLI,
@@ -99,6 +101,9 @@ func auditCLI(name string, args []string) (int, error) {
 	}
 	if name == "lighthouse" && len(args) == 1 && args[0] == "install" {
 		return 0, installLighthouse()
+	}
+	if name == "compare" {
+		return compareCLI(args[0], args[1:])
 	}
 	target, err := pageURL(args[0])
 	if err != nil {
