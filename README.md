@@ -165,13 +165,20 @@ If Zinc reports `cache in use`, wait for downloads to finish and close browsers 
 
 ### Build from source
 
-```bash
+Use Go 1.22 or later and Git. From the repository root, `go build .` creates `zinc` on macOS and Linux or `zinc.exe` on Windows.
+
+```sh
 git clone https://github.com/xlsft/zinc.git
 cd zinc
-go build -o zinc .
+go build .
+./zinc --help
 ```
 
+In PowerShell, run `.\zinc.exe --help` to check the local build.
+
 ### Tests and lint
+
+Run these checks before opening a pull request. The race detector requires a C compiler. `gofmt -l .` prints files that need formatting.
 
 ```sh
 go test -race -cover ./...
@@ -179,4 +186,4 @@ go vet ./...
 gofmt -l .
 ```
 
-CI also runs Staticcheck and ShellCheck. Ready pull requests and pushes to main test real Chrome Stable and Firefox ESR installations on Linux, macOS and Windows.
+[CI](.github/workflows/ci.yml) also runs Staticcheck and ShellCheck. On pushes to `main` and pull requests ready for review, it installs Chrome Stable and Firefox ESR on Linux, macOS and Windows. [Installer tests](.github/workflows/installers.yml) cover the Bash and PowerShell scripts.
