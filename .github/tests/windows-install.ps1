@@ -27,3 +27,25 @@ $hash = (Get-FileHash -LiteralPath $target).Hash
     }
 }
 if ((Get-FileHash -LiteralPath $target).Hash -ne $hash) { throw 'Replaced a working installation.' }
+
+# Exercise the default destination without touching a developer's actual profile.
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    $env:INSTALL_DIR = $null
+    $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'Local AppData'
+    $bin = Join-Path $env:LOCALAPPDATA 'Programs\Zinc\bin'
+    try {
+        $installer | Invoke-Expression
+        $installer | Invoke-Expression
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        foreach ($value in @($userPath, $env:Path)) {
+            if (@($value -split ';' | Where-Object { $_ -eq $bin }).Count -ne 1) {
+                throw 'The default installation must add its bin directory to PATH exactly once.'
+            }
+        }
+        if ((Get-Command zinc.exe).Source -ne (Join-Path $bin 'zinc.exe')) {
+            throw 'The default install is not on the current PATH.'
+        }
+    } finally {
+        [Environment]::SetEnvironmentVariable('Path', $before, 'User')
+    }
+}
