@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"runtime"
+	"slices"
 	"testing"
 	"time"
 )
@@ -49,5 +51,16 @@ func TestPage(t *testing.T) {
 				t.Fatal(img, err)
 			}
 		})
+	}
+}
+
+func TestDisposableKeychain(t *testing.T) {
+	for _, visible := range []bool{false, true} {
+		if slices.Contains(sessionArgs("tmp", false, visible), "--use-mock-keychain") != (runtime.GOOS == "darwin") {
+			t.Fatal("incorrect keychain selection")
+		}
+		if slices.Contains(sessionArgs("tmp", true, visible), "--use-mock-keychain") {
+			t.Fatal("Chrome flag sent to Firefox")
+		}
 	}
 }

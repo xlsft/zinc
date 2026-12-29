@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"time"
 
@@ -43,13 +44,7 @@ func Start(ctx context.Context, binary string, firefox, visible bool) (*Session,
 			s.Close()
 		}
 	}()
-	args := []string{"--remote-debugging-port=0", "--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-extensions"}
-	if firefox {
-		args = []string{"--remote-debugging-port", "0", "--profile", dir, "--no-remote"}
-	}
-	if !visible {
-		args = append(args, "--headless")
-	}
+	args := sessionArgs(dir, firefox, visible)
 	s.cmd = exec.Command(binary, append(args, "about:blank")...)
 	if firefox {
 		s.cmd.Env = append(os.Environ(), "MOZ_DISABLE_UPDATE_PROCESSING=1")
@@ -206,4 +201,19 @@ func (s *Session) attach() error {
 		}
 	}
 	return nil
+}
+
+func sessionArgs(dir string, firefox, visible bool) []string {
+	args := []string{"--remote-debugging-port=0", "--user-data-dir=" + dir, "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-extensions"}
+	// A disposable audit profile must never prompt for the user’s login keychain.
+	if !firefox && runtime.GOOS == "darwin" {
+		args = append(args, "--use-mock-keychain")
+	}
+	if firefox {
+		args = []string{"--remote-debugging-port", "0", "--profile", dir, "--no-remote"}
+	}
+	if !visible {
+		args = append(args, "--headless")
+	}
+	return args
 }
