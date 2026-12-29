@@ -160,10 +160,6 @@ ensure_go() {
         log "Installed Go ${local_version} is older than required ${GO_MIN_VERSION}"
     fi
 
-    local tmpdir
-    tmpdir=$(mktemp -d)
-    trap 'rm -rf "$tmpdir"' EXIT
-
     local latest
     latest=$(fetch_latest_go_version)
     [ -n "$latest" ] || fail "could not determine latest Go version"
@@ -173,9 +169,7 @@ ensure_go() {
 }
 
 install_source() {
-    local tmpdir src_dir
-    tmpdir=$(mktemp -d)
-    trap 'rm -rf "$tmpdir"' EXIT
+    local src_dir
 
     local archive="zinc-main.tar.gz"
     local url="${REPO_URL}/archive/refs/heads/main.tar.gz"
@@ -205,6 +199,8 @@ main() {
     log "Installing zinc for ${OS}/${ARCH} into ${INSTALL_DIR}"
 
     ensure_less
+    tmpdir=$(mktemp -d)
+    trap 'rm -rf -- "$tmpdir"' EXIT
     ensure_go
     install_source
 
