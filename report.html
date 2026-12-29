@@ -111,8 +111,8 @@ figcaption {margin-top:6px}
   {{if and (not .Trace.Console) (not .Metrics.Failed)}}<p>No console messages or failed requests.</p>{{end}}
 </section>
 <section class="shots" aria-label="Page previews">
-  <figure><img alt="Desktop capture" src="data:image/png;base64,{{.Desktop}}"><figcaption>Desktop</figcaption></figure>
-  <figure><img alt="Mobile capture" src="data:image/png;base64,{{.Mobile}}"><figcaption>Mobile</figcaption></figure>
+  <figure><img alt="Desktop capture" {{with .Desktop}}{{if .JPEG}}src="data:image/jpeg;base64,{{.Data}}"{{else}}src="data:image/png;base64,{{.Data}}"{{end}}{{end}}><figcaption>Desktop</figcaption></figure>
+  <figure><img alt="Mobile capture" {{with .Mobile}}{{if .JPEG}}src="data:image/jpeg;base64,{{.Data}}"{{else}}src="data:image/png;base64,{{.Data}}"{{end}}{{end}}><figcaption>Mobile</figcaption></figure>
 </section>
 </main>
 {{define "nodes"}}{{range .Nodes}}<p><b>{{.Target}}</b><br>{{.Failure}}</p>{{end}}{{end}}

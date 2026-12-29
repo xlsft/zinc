@@ -2,12 +2,16 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"encoding/json"
+	"image"
+	"image/jpeg"
+	"image/png"
 	"testing"
 )
 
 func TestReportSanitizesPageContent(t *testing.T) {
-	r := report{Metrics: metrics{URL: "<script>fake</script>"}, Desktop: "YWJj", Mobile: "YWJj"}
+	r := report{Metrics: metrics{URL: "<script>fake</script>"}, Desktop: preview{Data: "YWJj"}, Mobile: preview{Data: "YWJj"}}
 	r.Trace.Console = []message{{"error", "<script>fake</script>"}}
 	html, err := render(r)
 	if err != nil || bytes.Contains(html, []byte("<script>")) || !bytes.Contains(html, []byte("data:image/png;base64,YWJj")) {
@@ -25,7 +29,7 @@ func TestHAROmitsPrivateData(t *testing.T) {
 func TestReportLayout(t *testing.T) {
 	r := report{
 		Metrics: metrics{URL: "https://example.com/", Browser: "firefox@esr", Version: "153.9.0esr", Viewport: "1440x900", Failed: 1},
-		Desktop: "YWJj", Mobile: "ZGVm",
+		Desktop: preview{Data: "YWJj"}, Mobile: preview{Data: "ZGVm"},
 	}
 	body, err := render(r)
 	if err != nil {
@@ -60,5 +64,33 @@ func TestReportWithUnscoredCategory(t *testing.T) {
 	}
 	if !bytes.Contains(html, []byte("Performance</th><td>0 / 100")) || !bytes.Contains(html, []byte("SEO</th><td>n/a")) {
 		t.Fatal("unavailable and zero scores must be distinct")
+	}
+}
+
+func TestReportPreview(t *testing.T) {
+	img := image.NewRGBA(image.Rect(0, 0, 640, 400))
+	for i := range img.Pix {
+		img.Pix[i] = byte(i * i >> 8)
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, img); err != nil {
+		t.Fatal(err)
+	}
+	small := thumbnail(buf.Bytes(), 240)
+	b, err := base64.StdEncoding.DecodeString(small.Data)
+	if err != nil || !small.JPEG || len(b) >= buf.Len() {
+		t.Fatalf("thumbnail = %d bytes, original = %d bytes, err = %v", len(b), buf.Len(), err)
+	}
+	cfg, err := jpeg.DecodeConfig(bytes.NewReader(b))
+	if err != nil || cfg.Width != 240 || cfg.Height != 150 {
+		t.Fatal(cfg, err)
+	}
+	buf.Reset()
+	if err = png.Encode(&buf, image.NewGray(image.Rect(0, 0, 20, 20))); err != nil {
+		t.Fatal(err)
+	}
+	tiny := thumbnail(buf.Bytes(), 240)
+	if tiny.JPEG || tiny.Data != base64.StdEncoding.EncodeToString(buf.Bytes()) {
+		t.Fatal("small PNG was re-encoded")
 	}
 }
