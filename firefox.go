@@ -82,7 +82,8 @@ func firefoxBrowser() (browser, error) {
 		return browser{}, fmt.Errorf("unsupported Firefox platform %s/%s", runtime.GOOS, runtime.GOARCH)
 	}
 	return browser{
-		name: "firefox", paths: []string{target.binary}, valid: target.valid,
+		regular: func(v string) bool { return !strings.HasSuffix(v, "esr") },
+		name:    "firefox", paths: []string{target.binary}, valid: target.valid,
 		profile: firefoxProfile, channels: []string{"stable", "esr"}, channel: target.channel,
 		releases: target.releases, install: target.install,
 		env: []string{"MOZ_DISABLE_UPDATE_PROCESSING=1"},

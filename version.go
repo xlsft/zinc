@@ -60,7 +60,7 @@ func pick(versions []string, arg string, exact func(string) bool) (string, error
 	sortStringsDesc(versions)
 	full := exact(arg)
 	for _, v := range versions {
-		if v == arg || (!full && (arg == "latest" || strings.HasPrefix(v, arg)) && !strings.HasSuffix(v, "esr")) {
+		if v == arg || (!full && (arg == "latest" || strings.HasPrefix(v, arg))) {
 			return v, nil
 		}
 	}

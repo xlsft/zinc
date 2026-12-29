@@ -23,8 +23,13 @@ func TestFirefoxReleases(t *testing.T) {
 	if err != nil || len(data) != 3 {
 		t.Fatalf("releases: %v, %v", data, err)
 	}
-	for arg, want := range map[string]string{query: "140.0.1", "140.0": "140.0", "latest": "140.0.1", "140.12.0esr": "140.12.0esr"} {
-		got, err := pick(keys(data), arg, b.valid)
+	b.install = func(version, source, tmp, dest string) error {
+		fixtureFile(t, filepath.Join(dest, b.paths[0]), "browser")
+		return nil
+	}
+	for arg, want := range map[string]string{query: "140.0.1", "140.0": "140.0", "latest": "140.0.1"} {
+		build, err := b.ensure(arg, false)
+		got := build.version
 		if err != nil || got != want {
 			t.Fatalf("%s -> %s, %v", arg, got, err)
 		}
@@ -43,7 +48,7 @@ func TestFirefoxReleases(t *testing.T) {
 			t.Fatalf("ESR: %v, %v", got, err)
 		}
 	}
-	if _, err := b.ensure("140.0", true); err == nil {
+	if _, err := b.ensure("140.0.2", true); err == nil {
 		t.Fatal("used wrong release")
 	}
 }
@@ -96,6 +101,22 @@ func TestFirefoxProfile(t *testing.T) {
 	for _, args := range [][]string{{"--profile", "custom"}, {"-P", "my profile"}, {"--profile=custom"}} {
 		if !slices.Equal(firefoxProfile(args, "ignored"), args) {
 			t.Fatal("changed explicit profile")
+		}
+	}
+}
+
+func TestOfflineESROnly(t *testing.T) {
+	root := filepath.Join(testHome(t), ".zinc", "cache")
+	b, err := firefoxBrowser()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const v = "140.12.0esr"
+	fixtureFile(t, filepath.Join(b.root(root), v, b.paths[0]), "browser")
+	for _, query := range []string{v, "140", "latest"} {
+		got, err := b.ensure(query, true)
+		if err != nil || got.version != v {
+			t.Fatalf("offline %s: %v %v", query, got, err)
 		}
 	}
 }

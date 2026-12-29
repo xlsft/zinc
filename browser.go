@@ -10,6 +10,7 @@ import (
 )
 
 type browser struct {
+	regular  func(string) bool
 	env      []string
 	profile  func(args []string, path string) []string
 	name     string
@@ -139,6 +140,11 @@ func (b browser) ensure(query string, offline bool) (installed, error) {
 	} else {
 		downloads, err = b.releases()
 		versions = keys(downloads)
+		// ESR is an independent release line. Ordinary online queries track
+		// regular releases, while offline queries see every cached build.
+		if b.regular != nil && !b.valid(query) {
+			versions = slices.DeleteFunc(versions, func(v string) bool { return !b.regular(v) })
+		}
 	}
 	if err != nil {
 		return installed{}, err
