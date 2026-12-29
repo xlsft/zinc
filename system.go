@@ -74,7 +74,7 @@ func (b localBrowser) run(key string, args []string, offline bool) (int, error) 
 		for _, arg := range args {
 			u, err := url.Parse(arg)
 			if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
-				return 1, fmt.Errorf("Safari accepts HTTP(S) URLs or --version")
+				return 1, fmt.Errorf("use HTTP(S) URLs or --version with Safari")
 			}
 		}
 		return execBrowser("/usr/bin/open", append([]string{"-a", filepath.Dir(contents)}, args...), nil)
