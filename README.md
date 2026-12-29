@@ -23,7 +23,7 @@ The binary is installed into `~/.local/bin` by default. To use a different direc
 curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | INSTALL_DIR=/usr/local/bin bash
 ```
 
-`install.sh` downloads Go automatically if it is missing or too old, builds `zinc` for your platform, and installs `less` if it is not present (needed for paged `zinc list`).
+`install.sh` downloads Go automatically if it is missing or too old, and builds `zinc` for your platform. Install `less` separately for paged lists.
 
 ## Build from source
 
