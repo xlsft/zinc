@@ -1,7 +1,6 @@
 package main
 
 import (
-	"archive/zip"
 	"fmt"
 	"io"
 	"net/http"
@@ -163,72 +162,6 @@ func downloadFile(url, dst string) error {
 	}
 	fmt.Fprintln(os.Stderr)
 	return nil
-}
-
-func unzip(src, dest string) error {
-	r, err := zip.OpenReader(src)
-	if err != nil {
-		return err
-	}
-	defer r.Close()
-
-	for _, f := range r.File {
-		path := filepath.Join(dest, f.Name)
-		// Prevent zip-slip: the cleaned path must stay inside dest.
-		if !strings.HasPrefix(filepath.Clean(path)+string(os.PathSeparator), filepath.Clean(dest)+string(os.PathSeparator)) {
-			continue
-		}
-
-		info := f.FileInfo()
-		if info.IsDir() {
-			if err := os.MkdirAll(path, 0755); err != nil {
-				return err
-			}
-			continue
-		}
-
-		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-			return err
-		}
-
-		mode := info.Mode()
-		if mode == 0 {
-			mode = 0644
-		}
-		// Ensure binaries are executable.
-		if isExecutablePath(path) {
-			mode |= 0111
-		}
-
-		rc, err := f.Open()
-		if err != nil {
-			return err
-		}
-		out, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
-		if err != nil {
-			rc.Close()
-			return err
-		}
-		_, err = io.Copy(out, rc)
-		out.Close()
-		rc.Close()
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func isExecutablePath(p string) bool {
-	base := filepath.Base(p)
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(filepath.Ext(base), ".exe")
-	}
-	// Mark the main Mac binary executable; the zip often does not carry Unix permissions.
-	if strings.Contains(filepath.ToSlash(filepath.Dir(p)), "Contents/MacOS/") {
-		return true
-	}
-	return strings.EqualFold(base, "chrome") || strings.Contains(base, "Chrome")
 }
 
 // findBinary locates the Chrome executable inside an extracted cache directory.
