@@ -112,16 +112,22 @@ zinc run chrome@stable --headless --dump-dom https://example.com
 
 ## Installed browsers
 
+Zinc can launch browsers you installed separately. Use `list` to see what Zinc detects, then pass a target from the output to `run`.
+
 ```sh
 zinc list edge
 zinc run edge@system https://example.com
-zinc run chromium@system --version
-zinc list safari
-zinc run safari@system https://example.com
-zinc run safari@preview --version
 ```
 
-Zinc looks in standard application locations on macOS and Windows and on PATH on Linux. Local browsers support `list` and `run` only. Safari and Safari Technology Preview are macOS-only. They accept HTTP(S) URLs or `--version` and use their existing profiles. Zinc hands Safari URLs to macOS and exits.
+| Browser | Detect | Launch target |
+| --- | --- | --- |
+| Chromium | `zinc list chromium` | `chromium@system` |
+| Microsoft Edge | `zinc list edge` | `edge@system` |
+| Safari and Safari Technology Preview | `zinc list safari` | `safari@system`, `safari@preview` |
+
+If you see `No local installation found`, check the standard application folders on macOS and Windows or your `PATH` on Linux. These browsers support only `list` and `run`. Omit `--cache` when launching them.
+
+Safari accepts HTTP(S) URLs or `--version`. Zinc hands the URLs to macOS and exits. To check the version of Safari Technology Preview, run `zinc run safari@preview --version`.
 
 ## Cache and profiles
 
