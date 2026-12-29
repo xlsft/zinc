@@ -126,6 +126,16 @@ Zinc downloads Firefox in English (en-US) and verifies each download against Moz
 
 ## Usage
 
+Run `zinc --help` for a quick start and the command list. Append `--help` or `-h` to a command for examples, options and defaults.
+
+```sh
+zinc run --help
+zinc check -h
+zinc cache prune --help
+```
+
+Only help uses color in supported terminals. Set `NO_COLOR=1` to turn it off. Piped and redirected help is always plain text.
+
 A target combines a browser with a version or channel, such as `firefox@140` or `chrome@beta`. **Chrome for Testing is the default.** `zinc run 155` and `zinc run chrome@155` launch the same build.
 
 | Command | What it does |
