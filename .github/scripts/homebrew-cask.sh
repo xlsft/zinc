@@ -34,7 +34,7 @@ cask "zinc" do
 
   url "https://github.com/xlsft/zinc/releases/download/v#{version}/zinc_#{version}_darwin_#{arch}.tar.gz"
   name "Zinc"
-  desc "Manage browser versions and launch isolated Chrome and Firefox builds"
+  desc "Manage browser versions, audit web pages and capture screenshots"
   homepage "https://github.com/xlsft/zinc"
 
   depends_on :macos
