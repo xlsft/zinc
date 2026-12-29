@@ -1,10 +1,7 @@
 package main
 
 import (
-	"encoding/json"
 	"fmt"
-	"io"
-	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -65,39 +62,7 @@ func (v Version) Less(other Version) bool {
 
 // fetchVersions returns the known-good versions list, using a local cache when fresh.
 func fetchVersions() (versionsResponse, error) {
-	var empty versionsResponse
-
-	if !versionsCacheExpired() {
-		raw, err := readVersionsCache()
-		if err == nil {
-			var data versionsResponse
-			if err := json.Unmarshal(raw, &data); err == nil {
-				return data, nil
-			}
-		}
-	}
-
-	resp, err := http.Get(versionsURL)
-	if err != nil {
-		return empty, fmt.Errorf("failed to fetch versions list: %w", err)
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return empty, fmt.Errorf("versions list returned status %d", resp.StatusCode)
-	}
-
-	raw, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return empty, fmt.Errorf("failed to read versions list: %w", err)
-	}
-
-	var data versionsResponse
-	if err := json.Unmarshal(raw, &data); err != nil {
-		return empty, fmt.Errorf("failed to parse versions list: %w", err)
-	}
-
-	_ = writeVersionsCache(raw)
-	return data, nil
+	return catalog[versionsResponse]("versions.json", versionsURL)
 }
 
 // resolveVersion turns a user version argument into an exact Chrome version.

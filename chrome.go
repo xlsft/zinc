@@ -2,8 +2,6 @@ package main
 
 import (
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"os/exec"
 	"os/signal"
@@ -107,60 +105,6 @@ func downloadAndExtract(version string) error {
 	}
 
 	fmt.Printf("Chrome %s installed in %s\n", version, dir)
-	return nil
-}
-
-func downloadFile(url, dst string) error {
-	resp, err := http.Get(url)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("HTTP %d", resp.StatusCode)
-	}
-
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-
-	total := resp.ContentLength
-	var written int64
-	var lastPct int64 = -1
-	var lastMB int64 = -1
-	buf := make([]byte, 32*1024)
-	for {
-		nr, rerr := resp.Body.Read(buf)
-		if nr > 0 {
-			_, werr := out.Write(buf[:nr])
-			if werr != nil {
-				return werr
-			}
-			written += int64(nr)
-			if total > 0 {
-				pct := 100 * written / total
-				if pct != lastPct {
-					lastPct = pct
-					fmt.Fprintf(os.Stderr, "\r  %d / %d MB (%d%%)", written/1024/1024, total/1024/1024, pct)
-				}
-			} else {
-				mb := written / 1024 / 1024
-				if mb != lastMB {
-					lastMB = mb
-					fmt.Fprintf(os.Stderr, "\r  %d MB", mb)
-				}
-			}
-		}
-		if rerr != nil {
-			if rerr == io.EOF {
-				break
-			}
-			return rerr
-		}
-	}
-	fmt.Fprintln(os.Stderr)
 	return nil
 }
 

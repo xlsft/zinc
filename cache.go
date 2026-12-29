@@ -5,10 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"time"
 )
-
-const versionsCacheTTL = 1 * time.Hour
 
 // zincDir returns ~/.zinc, creating it if necessary.
 func zincDir() (string, error) {
@@ -34,42 +31,6 @@ func cacheRoot() (string, error) {
 		return "", fmt.Errorf("cannot create cache directory: %w", err)
 	}
 	return cache, nil
-}
-
-func versionsCachePath() (string, error) {
-	root, err := zincDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(root, "versions.json"), nil
-}
-
-func versionsCacheExpired() bool {
-	path, err := versionsCachePath()
-	if err != nil {
-		return true
-	}
-	info, err := os.Stat(path)
-	if err != nil {
-		return true
-	}
-	return time.Since(info.ModTime()) > versionsCacheTTL
-}
-
-func readVersionsCache() ([]byte, error) {
-	path, err := versionsCachePath()
-	if err != nil {
-		return nil, err
-	}
-	return os.ReadFile(path)
-}
-
-func writeVersionsCache(data []byte) error {
-	path, err := versionsCachePath()
-	if err != nil {
-		return err
-	}
-	return os.WriteFile(path, data, 0644)
 }
 
 func versionDir(version string) (string, error) {
