@@ -44,3 +44,14 @@ func TestLabExamples(t *testing.T) {
 		}
 	}
 }
+
+func TestAuditCoverage(t *testing.T) {
+	var lab lhResult
+	if err := json.Unmarshal([]byte(`{"audits":{"a":{"score":1},"b":{"score":0.4},"c":{"scoreDisplayMode":"manual","title":"Check keyboard"},"d":{"scoreDisplayMode":"numeric","score":0.5},"e":{"scoreDisplayMode":"notApplicable"},"f":{"scoreDisplayMode":"error"}}}`), &lab); err != nil {
+		t.Fatal(err)
+	}
+	c := lab.Coverage()
+	if c.Total != 6 || c.Passed != 1 || c.Review != 1 || c.Info != 1 || c.Manual != 1 || c.NA != 1 || c.Errors != 1 || c.ManualChecks[0] != "Check keyboard" {
+		t.Fatal(c)
+	}
+}

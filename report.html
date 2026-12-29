@@ -67,12 +67,12 @@ figcaption {margin-top:6px}
 <main>
 <h1>{{.Metrics.URL}}</h1>
 <p>{{browser .Metrics.Browser}}{{if ne .Metrics.Version "system"}} {{.Metrics.Version}}{{end}} · Desktop {{dimensions .Metrics.Viewport}} · Mobile {{dimensions .Phone.Metrics.Viewport}}</p>
-<p>Local measurement · {{.Captured}} · Mobile {{.Phone.Captured}}</p>
+<p>Local measurement · Desktop {{.Captured}} · Mobile {{.Phone.Captured}}</p>
 {{if ne .Phone.Metrics.URL .Metrics.URL}}<p>Mobile destination · {{urlLabel .Phone.Metrics.URL}}</p>{{end}}
 {{with .Field.Records}}
 <section>
   <h2>Core Web Vitals · Real users</h2>
-  <p>{{$.Field.Source}} · p75 over 28 days. Percentages are rounded.</p>
+  <p>{{$.Field.Source}} · p75 over 28 days. Shares may not sum to 100%.</p>
   <div class="tables">
   {{range .}}
     <div>
@@ -114,7 +114,12 @@ figcaption {margin-top:6px}
 {{end}}
 {{define "lab"}}
   <p class="note">Lighthouse {{.LighthouseVersion}} · {{.FetchTime}}</p>
-  {{with .ConfigSettings}}<p class="note">{{.ThrottlingMethod}} · {{.Throttling.RttMs}} ms RTT · {{.Throttling.ThroughputKbps}} Kbps · {{.Throttling.CPUSlowdownMultiplier}}× CPU slowdown</p>{{end}}
+  {{with .Coverage}}
+    <p>{{.Total}} audits · {{.Passed}} passed · {{.Review}} to improve · {{.Info}} metrics and notes · {{.NA}} not applicable · {{.Errors}} errors</p>
+    {{if .Manual}}<details><summary>{{.Manual}} manual checks</summary>{{range .ManualChecks}}<p>{{.}}</p>{{end}}</details>{{end}}
+  {{end}}
+  {{with .ConfigSettings}}<p class="note">{{.ScreenEmulation.Width}} × {{.ScreenEmulation.Height}} · {{.ThrottlingMethod}} · {{.Throttling.RttMs}} ms RTT · {{.Throttling.ThroughputKbps}} Kbps · {{.Throttling.CPUSlowdownMultiplier}}× CPU slowdown</p>{{end}}
+  <p class="note">{{.UserAgent}}</p>
   {{range .RunWarnings}}<p class="alert">{{.}}</p>{{end}}
   {{range .Findings}}<details>
     <summary>{{.Title}}{{if .Value}} · <b>{{.Value}}</b>{{end}}</summary>

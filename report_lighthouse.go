@@ -24,6 +24,7 @@ type lhResult struct {
 	Audits                                                     map[string]lhAudit
 	ConfigSettings                                             struct {
 		FormFactor, ThrottlingMethod string
+		ScreenEmulation              struct{ Width, Height int }
 		Throttling                   struct{ RttMs, ThroughputKbps, CPUSlowdownMultiplier float64 }
 	}
 }
@@ -88,10 +89,9 @@ func (l lhResult) Findings() []auditNote {
 			if seen[ref.ID] || ref.Group == "metrics" || a.Title == "" {
 				continue
 			}
-			if a.ErrorMessage == "" && (a.Score == nil || *a.Score >= 1) && ref.ID != "lcp-breakdown-insight" && ref.ID != "third-parties-insight" && !(a.ScoreDisplayMode == "informative" && a.DisplayValue != "") {
-				continue
-			}
-			if a.ScoreDisplayMode == "notApplicable" {
+			failed := a.ErrorMessage != "" || a.Score != nil && *a.Score < 1
+			informative := ref.ID == "lcp-breakdown-insight" || ref.ID == "third-parties-insight" || a.ScoreDisplayMode == "informative" && a.DisplayValue != ""
+			if (!failed && !informative) || a.ScoreDisplayMode == "notApplicable" {
 				continue
 			}
 			seen[ref.ID] = true
@@ -175,4 +175,37 @@ func examples(data json.RawMessage) []string {
 		}
 	}
 	return result
+}
+
+// Count each audit once. Numeric scores are graded metrics, not pass/fail checks.
+type auditCoverage struct {
+	Total, Passed, Review, Manual, NA, Info, Errors int
+	ManualChecks                                    []string
+}
+
+func (l lhResult) Coverage() auditCoverage {
+	c := auditCoverage{Total: len(l.Audits)}
+	for _, a := range l.Audits {
+		switch a.ScoreDisplayMode {
+		case "notApplicable":
+			c.NA++
+		case "manual":
+			c.Manual++
+			c.ManualChecks = append(c.ManualChecks, a.Title)
+		case "error":
+			c.Errors++
+		case "numeric", "informative":
+			c.Info++
+		default:
+			if a.Score == nil {
+				c.Info++
+			} else if *a.Score == 1 {
+				c.Passed++
+			} else {
+				c.Review++
+			}
+		}
+	}
+	sort.Strings(c.ManualChecks)
+	return c
 }
