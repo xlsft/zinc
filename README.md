@@ -1,4 +1,4 @@
-<img src="docs/assets/banner.svg" alt="@xlsft/zinc — Go / macOS / Linux / Windows" width="100%">
+<img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome, Chromium, Firefox, Edge and Safari · Go / macOS / Linux / Windows" width="100%">
 
 A browser version manager written in Go.
 
