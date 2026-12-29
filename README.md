@@ -5,7 +5,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/xlsft/zinc?logo=go&logoColor=white&color=087990)](go.mod)
 [![Homebrew](https://img.shields.io/badge/Homebrew-xlsft%2Ftap-e9ad48?logo=homebrew&logoColor=white)](https://github.com/xlsft/homebrew-tap)
 
-**Zinc** lets you test a site across browser versions from the command line. It downloads Chrome for Testing and Firefox on demand and launches local installations of Chromium, Microsoft Edge and Safari.
+**Zinc** is a CLI for testing sites across browser versions. Launch a specific build, measure page speed, check accessibility and capture screenshots in Chrome and Firefox. You can also launch installed Chrome, Chromium, Edge and Safari.
 
 ## Quick start
 
@@ -25,7 +25,7 @@ zinc run firefox@stable https://example.com
 
 The first run downloads each browser. Later runs reuse the same build until a new version appears on the channel. Each browser version has its own profile.
 
-[Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#build-from-source)
+[Page diagnostics](#page-diagnostics) · [Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#build-from-source)
 
 ## Installation
 
@@ -56,6 +56,37 @@ The script adds `%LOCALAPPDATA%\Programs\Zinc\bin` to your user `PATH` and the c
 ### Verify and update
 
 Run `zinc --version` to check the installation. To update, run `brew upgrade --cask xlsft/tap/zinc` or repeat the curl or PowerShell command you used to install Zinc.
+
+## Page diagnostics
+
+> These commands are available in the [source build](#build-from-source). The 0.3.0 release includes browser management only.
+
+Start your app and replace `localhost:3000` with its address. Zinc launches Chrome Stable in a temporary profile by default.
+
+```sh
+zinc check localhost:3000
+zinc a11y localhost:3000 --fail-on serious
+zinc snap localhost:3000 --full -o home.png
+```
+
+| Task | Command |
+| --- | --- |
+| Check load times, page weight and errors | `zinc check localhost:3000 --json` |
+| List accessibility violations and affected elements | `zinc a11y localhost:3000 --json -o axe.json` |
+| Capture one element in Firefox | `zinc snap localhost:3000 --browser firefox@esr --selector "main"` |
+| Measure Web Vitals while interacting with the page | `zinc vitals localhost:3000 --interactive` |
+| Inspect requests and console output | `zinc inspect localhost:3000 --network --console` |
+| Compare browsers | `zinc compare localhost:3000 --browsers chrome@stable,firefox@esr` |
+| Open an offline dashboard | `zinc report localhost:3000 --open` |
+
+For a full Lighthouse audit, install the optional runner once with Node.js 22.19+ and npm.
+
+```sh
+zinc lighthouse install
+zinc lighthouse localhost:3000 --mobile --json -o lighthouse.json
+```
+
+[Explore all audit commands](docs/audits.md) · [Screenshots](docs/audits.md#screenshots) · [CI budgets](docs/audits.md#ci-budgets) · [CrUX field data](docs/audits.md#web-vitals)
 
 ## Supported platforms
 
@@ -128,6 +159,7 @@ zinc run edge@system https://example.com
 
 | Browser | Detect | Launch target |
 | --- | --- | --- |
+| Google Chrome | `zinc list chrome@system` | `chrome@system` |
 | Chromium | `zinc list chromium` | `chromium@system` |
 | Microsoft Edge | `zinc list edge` | `edge@system` |
 | Safari and Safari Technology Preview | `zinc list safari` | `safari@system`, `safari@preview` |
@@ -181,7 +213,7 @@ go build .
 ./zinc --help
 ```
 
-In PowerShell, run `.\zinc.exe --help` to check the local build.
+Use `./zinc` in place of `zinc` in the examples to run this build. In PowerShell, run `.\zinc.exe --help` to check the local build.
 
 ### Tests and lint
 

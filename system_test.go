@@ -41,3 +41,21 @@ func TestChromiumDiscovery(t *testing.T) {
 		t.Fatalf("%q %v", got, err)
 	}
 }
+
+func TestChromeListKeepsManagedCatalog(t *testing.T) {
+	testHome(t)
+	dir, err := zincDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(dir, "versions.json"), []byte(`{"versions":[]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = cmdList("chrome"); err != nil {
+		t.Fatal(err)
+	}
+	b, query, err := selector("chrome", true)
+	if err != nil || b.name != "chrome" || query != "" {
+		t.Fatal(query, err)
+	}
+}

@@ -22,6 +22,9 @@ func runCLI(args []string) (int, error) {
 		return 1, nil
 	}
 	command, args := args[0], args[1:]
+	if audits[command] != nil {
+		return auditCLI(command, args)
+	}
 	if help(command) || (len(args) > 0 && help(args[0])) {
 		printUsage()
 		return 0, nil
@@ -73,7 +76,7 @@ func runCLI(args []string) (int, error) {
 }
 
 func printUsage() {
-	fmt.Println(`zinc - browser version manager
+	fmt.Println(`zinc - browser version manager and page diagnostics
 
 Usage:
   zinc install <target>                 Download a browser into ~/.zinc/cache
@@ -81,15 +84,24 @@ Usage:
   zinc list [prefix | browser[@prefix]]       List available builds
   zinc cache list                       List downloaded versions
   zinc cache prune                      Remove all downloaded versions
+  zinc a11y <url> [options]             Check accessibility with axe-core
+  zinc snap <url> [options]             Capture a screenshot (alias: screenshot)
+  zinc check <url> [options]            Measure loading, transfers and page errors
+  zinc inspect <url> [options]          Inspect network, console, DOM and resources
+  zinc lighthouse <url> [options]       Run Lighthouse (setup: zinc lighthouse install)
+  zinc vitals <url> [options]           Measure local Web Vitals or query CrUX
+  zinc compare <a> <b> [options]        Compare URLs, browsers or screenshots
+  zinc report <url> [options]           Save an offline dashboard and audit files
   zinc -v, --version                    Print Zinc version
   zinc -h, --help                       Print usage
 
 Targets:
-  Chrome (default)    latest, 115, 115.0.5790, 149.0.7827.196
+  Chrome (default)    latest, 115, 115.0.5790, 155.0.8059.84
   chrome@<version>    Also stable, beta, dev, canary
   firefox@<version>   Release or ESR, e.g. latest, 140, 140.0, stable, esr
-  Local only          chromium@system, edge@system, safari@system, safari@preview
+  Local only          chrome@system, chromium@system, edge@system, safari@system, safari@preview
 
-Use -c or --cache before the target to run a cached build without downloading.
+Use zinc <command> --help for options. Page commands take the URL first.
+Use zinc run -c or --cache before the target to run a cached build without downloading.
 Arguments after the target go to the browser. Safari accepts URLs or --version.`)
 }
