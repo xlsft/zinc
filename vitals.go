@@ -22,6 +22,47 @@ type vitals struct {
 	INP    *float64        `json:"inp"`
 }
 
+var errNoField = errors.New("CrUX has insufficient data for this page and device")
+
+type cruxResponse struct {
+	Record struct {
+		CollectionPeriod json.RawMessage
+		Metrics          map[string]struct {
+			Percentiles struct{ P75 json.Number }
+			Histogram   []struct{ Density float64 }
+		}
+	}
+}
+
+func queryCrUX(endpoint, key, scope, value, device string) (response cruxResponse, err error) {
+	ids := make([]string, 0, len(fieldMetrics))
+	for _, m := range fieldMetrics {
+		ids = append(ids, m.id)
+	}
+	body, _ := json.Marshal(obj{scope: value, "formFactor": device, "metrics": ids})
+	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
+	if err != nil {
+		return response, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("X-Goog-Api-Key", key)
+	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	res, err := client.Do(req)
+	if err != nil {
+		return response, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode == 404 {
+		return response, errNoField
+	}
+	if res.StatusCode != 200 {
+		return response, fmt.Errorf("CrUX returned HTTP %d", res.StatusCode)
+	}
+	if err = json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&response); err != nil {
+		return response, err
+	}
+	return response, nil
+}
 func fieldVitals(endpoint, target, key string, mobile bool) (v vitals, err error) {
 	if key == "" {
 		return v, errors.New("set CRUX_API_KEY to request field data")
@@ -32,32 +73,8 @@ func fieldVitals(endpoint, target, key string, mobile bool) (v vitals, err error
 	if mobile {
 		v.Device = "PHONE"
 	}
-	body, _ := json.Marshal(obj{"url": target, "formFactor": v.Device, "metrics": []string{"largest_contentful_paint", "interaction_to_next_paint", "cumulative_layout_shift"}})
-	req, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))
+	response, err := queryCrUX(endpoint, key, "url", target, v.Device)
 	if err != nil {
-		return v, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Goog-Api-Key", key)
-	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	res, err := client.Do(req)
-	if err != nil {
-		return v, err
-	}
-	defer res.Body.Close()
-	if res.StatusCode == 404 {
-		return v, errors.New("CrUX has insufficient data for this page and device")
-	}
-	if res.StatusCode != 200 {
-		return v, fmt.Errorf("CrUX returned HTTP %d", res.StatusCode)
-	}
-	var response struct {
-		Record struct {
-			CollectionPeriod json.RawMessage
-			Metrics          map[string]struct{ Percentiles struct{ P75 json.Number } }
-		}
-	}
-	if err = json.NewDecoder(io.LimitReader(res.Body, 2<<20)).Decode(&response); err != nil {
 		return v, err
 	}
 	v.Period = response.Record.CollectionPeriod
@@ -93,7 +110,7 @@ func vitalsCLI(target string, args []string) (int, error) {
 		if o.visible {
 			return 1, errors.New("choose --field or --interactive")
 		}
-		data, err := fieldVitals("https://chromeuxreport.googleapis.com/v1/records:queryRecord", target, os.Getenv("CRUX_API_KEY"), o.mobile)
+		data, err := fieldVitals(cruxEndpoint, target, os.Getenv("CRUX_API_KEY"), o.mobile)
 		if err != nil {
 			return 1, err
 		}

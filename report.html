@@ -69,6 +69,24 @@ figcaption {margin-top:6px}
 <p>{{browser .Metrics.Browser}}{{if ne .Metrics.Version "system"}} {{.Metrics.Version}}{{end}} · Desktop {{dimensions .Metrics.Viewport}} · Mobile {{dimensions .Phone.Metrics.Viewport}}</p>
 <p>Local measurement · {{.Captured}} · Mobile {{.Phone.Captured}}</p>
 {{if ne .Phone.Metrics.URL .Metrics.URL}}<p>Mobile destination · {{urlLabel .Phone.Metrics.URL}}</p>{{end}}
+{{with .Field.Records}}
+<section>
+  <h2>Core Web Vitals · Real users</h2>
+  <p>{{$.Field.Source}} · p75 over 28 days. Percentages are rounded.</p>
+  <div class="tables">
+  {{range .}}
+    <div>
+      <h3>{{if eq .Scope "url"}}Page{{else}}Origin{{end}} · {{if eq .Device "PHONE"}}Mobile{{else}}Desktop{{end}} · {{.Assessment}}</h3>
+      {{if .Period}}<p class="note">{{.Period}}</p>{{end}}
+      {{if .Metrics}}<table>
+        <tr><th>Metric</th><th>p75</th><th>Good</th><th>Needs work</th><th>Poor</th></tr>
+        {{range .Rows}}<tr><th>{{.Metric}}</th><td>{{.Value}}</td><td>{{.Good}}</td><td>{{.Improve}}</td><td>{{.Poor}}</td></tr>{{end}}
+      </table>{{end}}
+    </div>
+  {{end}}
+  </div>
+</section>
+{{else}}<p class="note">No field data included. These results describe lab runs only.</p>{{end}}
 <section class="tables" aria-label="Local measurements">
   <table>
     <caption>Performance</caption>

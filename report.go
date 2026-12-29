@@ -30,6 +30,7 @@ var dashboard string
 var reportFont []byte
 
 type report struct {
+	Field                fieldSnapshot
 	Metrics              metrics
 	Audit                accessibility
 	Trace                telemetry
@@ -105,6 +106,8 @@ func reportCLI(target string, args []string) (int, error) {
 	f := flags("report", &o)
 	open := f.Bool("open", false, "open the finished dashboard")
 	lh := f.Bool("lighthouse", false, "include both desktop and mobile Lighthouse profiles")
+	field := f.Bool("field", false, "get page and origin metrics from CrUX (requires CRUX_API_KEY)")
+	fieldFile := f.String("field-file", "", "include an existing field.json snapshot for this URL")
 	runs := f.Int("runs", 1, "odd Lighthouse run count per device (1–15)")
 	if target == "" {
 		return showFlags(f)
@@ -151,11 +154,27 @@ func reportCLI(target string, args []string) (int, error) {
 	if err = os.Mkdir(filepath.Join(tmp, "screenshots"), 0700); err != nil {
 		return 1, err
 	}
+	var r report
+	if *field && *fieldFile != "" {
+		return 1, errors.New("choose --field or --field-file")
+	}
+	if *field || *fieldFile != "" {
+		if *field {
+			r.Field, err = collectField(cruxEndpoint, target, os.Getenv("CRUX_API_KEY"))
+		} else {
+			r.Field, err = readField(*fieldFile, target)
+		}
+		if err != nil {
+			return 1, err
+		}
+		if err = outputJSON(filepath.Join(tmp, "field.json"), r.Field); err != nil {
+			return 1, err
+		}
+	}
 	src, err := axeSource()
 	if err != nil {
 		return 1, err
 	}
-	var r report
 	for _, device := range []string{"desktop", "mobile"} {
 		sel := o
 		sel.mobile = device == "mobile"
