@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">
+<title>Zinc · {{.Metrics.URL}}</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f9;color:#101928;font:16px/1.55 system-ui,sans-serif}
+main,header>div{max-width:1120px;padding:32px 5%;margin:auto}
+header{background:#101928;color:#fff;border-top:5px solid #357fff}
+header b,small{font:600 13px ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase}
+header b{color:#9ac1ff}
+h1{margin:12px 0;font-size:clamp(22px,4vw,36px);letter-spacing:-.035em;overflow-wrap:anywhere}
+h2{font-size:21px;margin:32px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+article,details,figure,.list{background:#fff;border:1px solid #d7dfe9;border-radius:12px;margin:0;padding:18px;min-width:0;overflow-wrap:anywhere}
+strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+small,figcaption{color:#4b5c73}
+.shots{display:grid;grid-template-columns:3fr 1fr;gap:16px}
+img{width:100%;max-height:480px;object-fit:contain;object-position:top}
+summary{font-weight:600;cursor:pointer}details{margin:8px 0}
+em{color:#a02134;font-style:normal;font-weight:600}
+code{font-size:14px;color:#164eb8}
+.list p{margin:.4em 0;border-bottom:1px solid #edf0f4;padding-bottom:6px}
+@media(max-width:580px){.shots{grid-template-columns:1fr}}
+</style>
+<header><div><b>Zinc / Page report</b><h1>{{.Metrics.URL}}</h1>{{.Metrics.Browser}} · {{.Metrics.Version}} · {{.Metrics.Viewport}} · Local measurement</div></header>
+<main>
+{{with .Metrics}}
+<section class="grid">
+<article><small>TTFB</small><strong>{{printf "%.0f" .TTFB}} ms</strong></article>
+<article><small>FCP</small><strong>{{value .FCP "ms"}}</strong></article>
+<article><small>LCP</small><strong>{{value .LCP "ms"}}</strong></article>
+<article><small>CLS</small><strong>{{value .CLS ""}}</strong></article>
+<article><small>Load</small><strong>{{printf "%.0f" .Load}} ms</strong></article>
+</section>
+<p>{{.Requests}} requests · {{kb .Bytes}} KB transferred · {{kb .JS}} KB JavaScript · {{.Failed}} failed requests · {{.Broken}} broken images</p>
+{{end}}
+{{if .Lighthouse.Categories}}<h2>Lighthouse</h2><section class="grid">{{range .Lighthouse.Categories}}<article><small>{{.Title}}</small><strong>{{score .Score}}</strong></article>{{end}}</section>{{end}}
+<h2>Page previews</h2>
+<section class="shots"><figure><img alt="Desktop capture" src="data:image/png;base64,{{.Desktop}}"><figcaption>Desktop</figcaption></figure><figure><img alt="Mobile viewport capture" src="data:image/png;base64,{{.Mobile}}"><figcaption>Mobile viewport</figcaption></figure></section>
+{{with .Audit}}
+<h2>Accessibility</h2>
+<p>{{.Passed}} rules passed · {{len .Violations}} violated · {{len .Incomplete}} need manual review</p>
+{{range .Violations}}<details><summary><em>{{.Impact}}</em> · {{.Help}} ({{len .Nodes}})</summary>{{range .Nodes}}<p><code>{{.Target}}</code><br>{{.Failure}}</p>{{end}}</details>{{end}}
+{{range .Incomplete}}<details><summary>Review · {{.Help}}</summary>{{range .Nodes}}<p><code>{{.Target}}</code> {{.Failure}}</p>{{end}}</details>{{end}}
+{{end}}
+<h2>Diagnostics</h2><div class="list">
+{{range .Trace.Network}}{{if or (ge .Status 400) .Error}}<p><em>{{.Status}} {{.Error}}</em> {{urlLabel .URL}}</p>{{end}}{{end}}
+{{range .Trace.Console}}<p><code>{{.Level}}</code> {{.Text}}</p>{{end}}
+{{if and (not .Trace.Console) (not .Metrics.Failed)}}No console messages or failed requests.{{end}}</div>
+</main></html>
