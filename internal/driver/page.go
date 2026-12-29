@@ -40,8 +40,21 @@ func (s *Session) Navigate(url string) error {
 		ErrorText  string
 		IsDownload bool
 	}
-	if err := s.Call("Page.navigate", Params{"url": url}, &nav); err != nil {
-		return err
+	// A newly created tab on Windows may still be committing about:blank.
+	// Only retry an aborted navigation when the browser never left the blank tab.
+	for attempt := 0; attempt < 2; attempt++ {
+		nav.ErrorText = ""
+		if err := s.Call("Page.navigate", Params{"url": url}, &nav); err != nil {
+			return err
+		}
+		if nav.ErrorText != "net::ERR_ABORTED" || nav.IsDownload || attempt > 0 {
+			break
+		}
+		var blank bool
+		if err := s.Eval("location.href === 'about:blank'", &blank); err != nil || !blank {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
 	}
 	if nav.ErrorText != "" {
 		return errors.New(nav.ErrorText)
