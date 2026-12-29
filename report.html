@@ -33,7 +33,7 @@ th,td {padding:4px 0}
 h3 {font-size:14px; margin:6px 0}
 th+th {text-align:right}
 th {font-weight:400; text-align:left}
-td {padding-left:12px; text-align:right; white-space:nowrap}
+td {padding-left:12px; text-align:right}
 details,section>p+p {margin-top:8px}
 summary {cursor:pointer}
 summary:focus-visible {outline:2px solid #2b7fff}
@@ -48,6 +48,7 @@ figcaption {margin-top:6px}
   header svg {width:142px}
   td {padding-left:4px}
   table {font-size:12px}
+  th,td {overflow-wrap:anywhere}
   .shots {grid-template-columns:1fr}
   .shots figure+figure {max-width:240px}
 }
@@ -77,15 +78,32 @@ figcaption {margin-top:6px}
     <caption>Network</caption>
     {{template "compare" networkRows .}}
   </table>
-  {{with .Lighthouse.Categories}}
-  <table>
-    <caption>Lighthouse</caption>
-    {{range .}}<tr><th>{{.Title}}</th><td>{{if .Score}}{{score .Score}} / 100{{else}}n/a{{end}}</td></tr>
-    {{end}}
-  </table>
-  {{end}}
 </section>
-<p class="note">¹ Long tasks after FCP through the end of local observation. Lighthouse measures TBT separately.</p>
+<p class="note">¹ Observed blocking after FCP during this local run. Lighthouse calculates TBT separately.</p>
+{{if .Lighthouse.Categories}}
+<section class="tables">
+  <table><caption>Lighthouse</caption>{{template "compare" .Scores}}</table>
+  <table><caption>Lab metrics</caption>{{template "compare" .LabMetrics}}</table>
+</section>
+<section>
+  <h2>Insights and diagnostics</h2>
+  <p>Estimated savings can overlap. See the full Lighthouse reports in the archive for all checks and the loading filmstrip.</p>
+  <div class="tables">
+    <div><h3>Desktop</h3>{{template "lab" .Lighthouse}}</div>
+    <div><h3>Mobile</h3>{{template "lab" .MobileLH}}</div>
+  </div>
+</section>
+{{end}}
+{{define "lab"}}
+  <p class="note">Lighthouse {{.LighthouseVersion}} · {{.FetchTime}}</p>
+  {{with .ConfigSettings}}<p class="note">{{.ThrottlingMethod}} · {{.Throttling.RttMs}} ms RTT · {{.Throttling.ThroughputKbps}} Kbps · {{.Throttling.CPUSlowdownMultiplier}}× CPU slowdown</p>{{end}}
+  {{range .RunWarnings}}<p class="alert">{{.}}</p>{{end}}
+  {{range .Findings}}<details>
+    <summary>{{.Title}}{{if .Value}} · <b>{{.Value}}</b>{{end}}</summary>
+    <p>{{.Category}} · {{.Reason}}</p>
+    {{range .Examples}}<p>{{.}}</p>{{end}}
+  </details>{{end}}
+{{end}}
 <section><h2>Accessibility · axe-core</h2>
 <div class="tables">
 <div><h3>Desktop</h3>{{template "axe" .Audit}}</div>

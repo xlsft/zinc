@@ -30,13 +30,13 @@ var dashboard string
 var reportFont []byte
 
 type report struct {
-	Metrics         metrics
-	Audit           accessibility
-	Trace           telemetry
-	Desktop, Mobile preview
-	Lighthouse      lhResult
-	Phone           pageSample
-	Captured        string
+	Metrics              metrics
+	Audit                accessibility
+	Trace                telemetry
+	Desktop, Mobile      preview
+	Lighthouse, MobileLH lhResult
+	Phone                pageSample
+	Captured             string
 }
 
 type preview struct {
@@ -82,10 +82,10 @@ func browserLabel(target string) string {
 
 func render(r report) ([]byte, error) {
 	t, err := template.New("report").Funcs(template.FuncMap{
-		"browser":     browserLabel,
-		"dimensions":  func(s string) string { return strings.Replace(s, "x", " × ", 1) },
-		"value":       display,
-		"score":       func(n *float64) string { return fmt.Sprintf("%.0f", *n*100) },
+		"browser":    browserLabel,
+		"dimensions": func(s string) string { return strings.Replace(s, "x", " × ", 1) },
+		"value":      display,
+
 		"font":        func() string { return base64.StdEncoding.EncodeToString(reportFont) },
 		"kb":          kb,
 		"top":         topRequests,
@@ -104,12 +104,16 @@ func reportCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("report", &o)
 	open := f.Bool("open", false, "open the finished dashboard")
-	lh := f.Bool("lighthouse", false, "also run Lighthouse and include its raw reports")
+	lh := f.Bool("lighthouse", false, "include both desktop and mobile Lighthouse profiles")
+	runs := f.Int("runs", 1, "odd Lighthouse run count per device (1–15)")
 	if target == "" {
 		return showFlags(f)
 	}
 	if err := o.parse(f, args); err != nil {
 		return 1, err
+	}
+	if *runs < 1 || *runs > 15 || *runs%2 == 0 || (*runs != 1 && !*lh) {
+		return 1, errors.New("use --lighthouse with an odd run count from 1 to 15")
 	}
 	if o.mobile {
 		w, h := 1440, 900
@@ -184,17 +188,35 @@ func reportCLI(target string, args []string) (int, error) {
 	}
 	if *lh {
 		o.timeout = max(o.timeout, 3*time.Minute)
-		data, html, parsed, err := lighthouse(o, target, 1)
-		if err != nil {
-			return 1, err
+		for _, mobile := range []bool{false, true} {
+			sel := o
+			sel.mobile = mobile
+			data, html, parsed, err := lighthouse(sel, target, *runs)
+			if err != nil {
+				return 1, err
+			}
+			// Preserve the requested profile at the original file paths.
+			name := "lighthouse"
+			if mobile != o.mobile {
+				if mobile {
+					name += "-mobile"
+				} else {
+					name += "-desktop"
+				}
+			}
+			if err = write(name+".json", data); err != nil {
+				return 1, err
+			}
+			if err = write(name+".html", html); err != nil {
+				return 1, err
+			}
+			if mobile {
+				r.MobileLH = parsed
+			} else {
+				r.Lighthouse = parsed
+			}
 		}
-		if err = write("lighthouse.json", data); err != nil {
-			return 1, err
-		}
-		if err = write("lighthouse.html", html); err != nil {
-			return 1, err
-		}
-		r.Lighthouse = parsed
+
 	}
 	body, err := render(r)
 	if err != nil {
