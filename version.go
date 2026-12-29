@@ -42,8 +42,8 @@ func parseVersion(s string) (Version, error) {
 	}
 	for i, p := range parts {
 		n, err := strconv.Atoi(p)
-		if err != nil {
-			return v, fmt.Errorf("invalid version %q: %w", s, err)
+		if err != nil || n < 0 || strings.HasPrefix(p, "+") || strings.HasPrefix(p, "-") {
+			return v, fmt.Errorf("invalid version %q", s)
 		}
 		v.Parts[i] = n
 	}
@@ -62,11 +62,39 @@ func (v Version) Less(other Version) bool {
 
 // fetchVersions returns the known-good versions list, using a local cache when fresh.
 func fetchVersions() (versionsResponse, error) {
-	return catalog[versionsResponse]("versions.json", versionsURL)
+	plat, err := platform()
+	if err != nil {
+		return versionsResponse{}, err
+	}
+	data, err := catalog[versionsResponse]("versions.json", versionsURL)
+	if err != nil {
+		return versionsResponse{}, err
+	}
+	entries := data.Versions[:0]
+	for _, e := range data.Versions {
+		if !chromeVersion(e.Version) {
+			continue
+		}
+		for _, d := range e.Downloads["chrome"] {
+			if d.Platform == plat && d.URL != "" {
+				entries = append(entries, e)
+				break
+			}
+		}
+	}
+	return versionsResponse{Versions: entries}, nil
+}
+
+func chromeVersion(s string) bool {
+	_, err := parseVersion(s)
+	return err == nil && strings.Count(s, ".") == 3
 }
 
 // resolveVersion turns a user version argument into an exact Chrome version.
 func resolveVersion(arg string) (string, error) {
+	if chromeVersion(arg) && isCached(arg) {
+		return arg, nil
+	}
 	data, err := fetchVersions()
 	if err != nil {
 		return "", err
@@ -77,7 +105,7 @@ func resolveVersion(arg string) (string, error) {
 	}
 
 	// Exact version requested.
-	if strings.Count(arg, ".") >= 2 {
+	if chromeVersion(arg) {
 		for _, e := range data.Versions {
 			if e.Version == arg {
 				return e.Version, nil
@@ -107,7 +135,7 @@ func resolveCachedVersion(arg string) (string, error) {
 	}
 
 	// Exact version requested.
-	if strings.Count(arg, ".") >= 2 {
+	if chromeVersion(arg) {
 		for _, v := range versions {
 			if v == arg {
 				return v, nil

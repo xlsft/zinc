@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"runtime"
+	"strings"
 )
 
 // zincDir returns ~/.zinc, creating it if necessary.
@@ -33,7 +34,35 @@ func cacheRoot() (string, error) {
 	return cache, nil
 }
 
+// Only accept known layouts. Walk each component without following symlinks.
+func executable(root string, paths []string) (string, error) {
+	info, err := os.Lstat(root)
+	if err != nil {
+		return "", err
+	}
+	if !info.IsDir() {
+		return "", fmt.Errorf("invalid installation directory %s", root)
+	}
+	for _, rel := range paths {
+		path := root
+		for _, part := range strings.Split(rel, "/") {
+			path = filepath.Join(path, part)
+			info, err = os.Lstat(path)
+			if err != nil || info.Mode()&os.ModeSymlink != 0 {
+				break
+			}
+		}
+		if err == nil && info.Mode().IsRegular() && info.Size() > 0 && (runtime.GOOS == "windows" || info.Mode().Perm()&0111 != 0) {
+			return path, nil
+		}
+	}
+	return "", fmt.Errorf("browser executable missing or invalid in %s", root)
+}
+
 func versionDir(version string) (string, error) {
+	if !chromeVersion(version) {
+		return "", fmt.Errorf("invalid Chrome version %q", version)
+	}
 	root, err := cacheRoot()
 	if err != nil {
 		return "", err
@@ -67,7 +96,7 @@ func cachedVersions() ([]string, error) {
 	}
 	var versions []string
 	for _, e := range entries {
-		if !e.IsDir() {
+		if !e.IsDir() || !chromeVersion(e.Name()) {
 			continue
 		}
 		dir := filepath.Join(root, e.Name())
@@ -84,7 +113,7 @@ func cmdCacheList() error {
 	if err != nil {
 		return err
 	}
-	sort.Strings(versions)
+	sortStringsDesc(versions)
 	if len(versions) == 0 {
 		fmt.Println("Cache is empty")
 		return nil

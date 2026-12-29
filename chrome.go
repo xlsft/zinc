@@ -7,7 +7,6 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
-	"strings"
 	"syscall"
 )
 
@@ -22,6 +21,9 @@ func platform() (string, error) {
 			return "mac-arm64", nil
 		}
 	case "linux":
+		if runtime.GOARCH == "arm64" {
+			return "linux-arm64", nil
+		}
 		if runtime.GOARCH == "amd64" {
 			return "linux64", nil
 		}
@@ -108,80 +110,24 @@ func downloadAndExtract(version string) error {
 	return nil
 }
 
-// findBinary locates the Chrome executable inside an extracted cache directory.
+func chromePaths(plat string) []string {
+	dir := "chrome-" + plat + "/"
+	switch plat {
+	case "mac-x64", "mac-arm64":
+		return []string{dir + "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"}
+	case "win32", "win64":
+		return []string{dir + "chrome.exe", "chrome-win/chrome.exe"}
+	default:
+		return []string{dir + "chrome", dir + "google-chrome"}
+	}
+}
+
 func findBinary(root string) (string, error) {
 	plat, err := platform()
 	if err != nil {
 		return "", err
 	}
-
-	switch plat {
-	case "linux64":
-		for _, name := range []string{"chrome", "google-chrome"} {
-			p := filepath.Join(root, "chrome-linux64", name)
-			if exists(p) {
-				return p, nil
-			}
-		}
-	case "mac-x64", "mac-arm64":
-		// Chrome for Testing mac bundles are named "Google Chrome for Testing.app".
-		// The main executable is at .../Contents/MacOS/<app name>.
-		matches, _ := filepath.Glob(filepath.Join(root, "chrome-mac-*", "*.app", "Contents", "MacOS", "*"))
-		for _, m := range matches {
-			appDir := filepath.Dir(filepath.Dir(filepath.Dir(m)))
-			appName := strings.TrimSuffix(filepath.Base(appDir), ".app")
-			if filepath.Base(m) == appName && exists(m) {
-				return m, nil
-			}
-		}
-	case "win32":
-		for _, dir := range []string{"chrome-win32", "chrome-win"} {
-			p := filepath.Join(root, dir, "chrome.exe")
-			if exists(p) {
-				return p, nil
-			}
-		}
-	case "win64":
-		for _, dir := range []string{"chrome-win64", "chrome-win"} {
-			p := filepath.Join(root, dir, "chrome.exe")
-			if exists(p) {
-				return p, nil
-			}
-		}
-	}
-
-	// Fallback: walk the tree looking for a likely executable.
-	var found string
-	walkErr := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
-		if err != nil || info.IsDir() {
-			return nil
-		}
-		base := filepath.Base(path)
-		if runtime.GOOS == "windows" {
-			if strings.EqualFold(base, "chrome.exe") {
-				found = path
-				return filepath.SkipDir
-			}
-		} else {
-			if strings.EqualFold(base, "chrome") || strings.Contains(base, "Chrome") {
-				found = path
-				return filepath.SkipDir
-			}
-		}
-		return nil
-	})
-	if walkErr != nil {
-		return "", walkErr
-	}
-	if found == "" {
-		return "", fmt.Errorf("chrome binary not found in %s", root)
-	}
-	return found, nil
-}
-
-func exists(p string) bool {
-	_, err := os.Stat(p)
-	return err == nil
+	return executable(root, chromePaths(plat))
 }
 
 func cmdInstall(versionArg string) error {
