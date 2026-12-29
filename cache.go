@@ -125,6 +125,11 @@ func cmdCacheList() error {
 }
 
 func cmdCachePrune() error {
+	lock, err := cacheLock(true)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 	root, err := cacheRoot()
 	if err != nil {
 		return err

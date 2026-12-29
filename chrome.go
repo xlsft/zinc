@@ -73,41 +73,19 @@ func downloadAndExtract(version string) error {
 		return err
 	}
 
-	tmpDir := filepath.Join(dir + ".tmp")
-	if err := os.MkdirAll(tmpDir, 0755); err != nil {
-		return fmt.Errorf("cannot create temp directory: %w", err)
-	}
-	defer os.RemoveAll(tmpDir)
+	return publish("chrome-"+version, dir, chromeExecutablePaths(), func(tmp, dest string) error {
+		archive := filepath.Join(tmp, "chrome.zip")
+		fmt.Fprintf(os.Stderr, "Downloading Chrome %s...\n", version)
+		if err := downloadFile(url, archive); err != nil {
+			return err
+		}
+		return unzip(archive, dest)
+	})
+}
 
-	zipPath := filepath.Join(tmpDir, "chrome.zip")
-	fmt.Printf("Downloading Chrome %s...\n", version)
-	if err := downloadFile(url, zipPath); err != nil {
-		return fmt.Errorf("download failed: %w", err)
-	}
-
-	extractDir := filepath.Join(tmpDir, "extract")
-	if err := unzip(zipPath, extractDir); err != nil {
-		return fmt.Errorf("extraction failed: %w", err)
-	}
-
-	// Move the extracted contents to the final cache directory.
-	if err := os.RemoveAll(dir); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("cannot clean old cache entry: %w", err)
-	}
-	if err := os.Rename(extractDir, dir); err != nil {
-		return fmt.Errorf("cannot move extracted chrome to cache: %w", err)
-	}
-
-	binary, err := findBinary(dir)
-	if err != nil {
-		return err
-	}
-	if err := os.Chmod(binary, 0755); err != nil {
-		return fmt.Errorf("cannot make chrome executable: %w", err)
-	}
-
-	fmt.Printf("Chrome %s installed in %s\n", version, dir)
-	return nil
+func chromeExecutablePaths() []string {
+	plat, _ := platform()
+	return chromePaths(plat)
 }
 
 func chromePaths(plat string) []string {
@@ -131,6 +109,11 @@ func findBinary(root string) (string, error) {
 }
 
 func cmdInstall(versionArg string) error {
+	lock, err := cacheLock(false)
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 	version, err := resolveVersion(versionArg)
 	if err != nil {
 		return err
@@ -143,8 +126,12 @@ func cmdInstall(versionArg string) error {
 }
 
 func cmdRun(versionArg string, args []string, cacheOnly bool) (int, error) {
+	lock, err := cacheLock(false)
+	if err != nil {
+		return 1, err
+	}
+	defer lock.Close()
 	var version string
-	var err error
 	if cacheOnly {
 		version, err = resolveCachedVersion(versionArg)
 	} else {
