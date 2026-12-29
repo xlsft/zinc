@@ -18,6 +18,7 @@ type localBrowser struct {
 }
 
 var localBrowsers = map[string]localBrowser{
+	"chrome@system":   {app: "Google Chrome", linux: []string{"google-chrome", "google-chrome-stable"}, windows: "Google/Chrome/Application/chrome.exe"},
 	"edge@system":     {app: "Microsoft Edge", linux: []string{"microsoft-edge", "microsoft-edge-stable"}, windows: "Microsoft/Edge/Application/msedge.exe"},
 	"chromium@system": {app: "Chromium", linux: []string{"chromium", "chromium-browser"}, windows: "Chromium/Application/chrome.exe"},
 	"safari@system":   {app: "Safari", safari: true},

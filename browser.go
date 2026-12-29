@@ -222,7 +222,8 @@ func cmdList(arg string) error {
 	var local []string
 	found := false
 	for key, b := range localBrowsers {
-		if key == arg || strings.HasPrefix(key, arg+"@") {
+		// Bare managed names always list the downloadable catalog.
+		if key == arg || (managed[arg] == nil && strings.HasPrefix(key, arg+"@")) {
 			found = true
 			if _, err := b.locate(); err == nil {
 				local = append(local, key)

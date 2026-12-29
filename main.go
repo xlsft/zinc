@@ -99,7 +99,7 @@ Targets:
   Chrome (default)    latest, 115, 115.0.5790, 155.0.8059.84
   chrome@<version>    Also stable, beta, dev, canary
   firefox@<version>   Release or ESR, e.g. latest, 140, 140.0, stable, esr
-  Local only          chromium@system, edge@system, safari@system, safari@preview
+  Local only          chrome@system, chromium@system, edge@system, safari@system, safari@preview
 
 Use zinc <command> --help for options. Page commands take the URL first.
 Use zinc run -c or --cache before the target to run a cached build without downloading.
