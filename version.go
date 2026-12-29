@@ -44,8 +44,11 @@ func (v Version) Less(other Version) bool {
 // sortStringsDesc sorts version strings from newest to oldest.
 func sortStringsDesc(versions []string) {
 	sort.Slice(versions, func(i, j int) bool {
-		vi, ei := parseVersion(versions[i])
-		vj, ej := parseVersion(versions[j])
+		vi, ei := parseVersion(strings.TrimSuffix(versions[i], "esr"))
+		vj, ej := parseVersion(strings.TrimSuffix(versions[j], "esr"))
+		if vi == vj {
+			return versions[i] < versions[j]
+		}
 		if ei != nil || ej != nil {
 			return versions[i] > versions[j]
 		}
@@ -57,7 +60,7 @@ func pick(versions []string, arg string, exact func(string) bool) (string, error
 	sortStringsDesc(versions)
 	full := exact(arg)
 	for _, v := range versions {
-		if arg == "latest" || v == arg || (!full && strings.HasPrefix(v, arg)) {
+		if v == arg || (!full && (arg == "latest" || strings.HasPrefix(v, arg)) && !strings.HasSuffix(v, "esr")) {
 			return v, nil
 		}
 	}

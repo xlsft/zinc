@@ -10,6 +10,7 @@ import (
 )
 
 type browser struct {
+	env      []string
 	profile  func(args []string, path string) []string
 	name     string
 	channels []string
@@ -21,7 +22,8 @@ type browser struct {
 }
 
 var managed = map[string]func() (browser, error){
-	"chrome": chromeBrowser,
+	"chrome":  chromeBrowser,
+	"firefox": firefoxBrowser,
 }
 
 func selector(arg string, list bool) (browser, string, error) {
@@ -201,7 +203,7 @@ func cmdRun(arg string, args []string, offline bool) (int, error) {
 	if err != nil {
 		return 1, err
 	}
-	return execBrowser(build.binary, args)
+	return execBrowser(build.binary, args, b.env)
 }
 
 func cmdList(arg string) error {

@@ -10,8 +10,9 @@ import (
 	"syscall"
 )
 
-func execBrowser(binary string, args []string) (int, error) {
+func execBrowser(binary string, args, env []string) (int, error) {
 	cmd := exec.Command(binary, args...)
+	cmd.Env = append(os.Environ(), env...)
 	cmd.Stdin = os.Stdin
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
