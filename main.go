@@ -86,6 +86,7 @@ Usage:
   zinc cache prune                      Remove all downloaded versions
   zinc a11y <url> [options]             Check accessibility with axe-core
   zinc snap <url> [options]             Capture a screenshot (alias: screenshot)
+  zinc check <url> [options]            Measure loading, transfers and page errors
   zinc -v, --version                    Print Zinc version
   zinc -h, --help                       Print usage
 
