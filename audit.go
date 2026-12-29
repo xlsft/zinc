@@ -81,6 +81,8 @@ func pageURL(s string) (string, error) {
 type auditCommand func(string, []string) (int, error)
 
 var audits = map[string]auditCommand{
+	"lighthouse": lighthouseCLI,
+
 	"inspect": inspectCLI,
 
 	"check": checkCLI,
@@ -92,6 +94,9 @@ func auditCLI(name string, args []string) (int, error) {
 	if len(args) == 0 || help(args[0]) {
 		fmt.Printf("Usage: zinc %s <url> [options]\n", name)
 		return audits[name]("", nil)
+	}
+	if name == "lighthouse" && len(args) == 1 && args[0] == "install" {
+		return 0, installLighthouse()
 	}
 	target, err := pageURL(args[0])
 	if err != nil {

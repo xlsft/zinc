@@ -88,6 +88,7 @@ Usage:
   zinc snap <url> [options]             Capture a screenshot (alias: screenshot)
   zinc check <url> [options]            Measure loading, transfers and page errors
   zinc inspect <url> [options]          Inspect network, console, DOM and resources
+  zinc lighthouse <url> [options]       Run Lighthouse (setup: zinc lighthouse install)
   zinc -v, --version                    Print Zinc version
   zinc -h, --help                       Print usage
 
