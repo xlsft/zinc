@@ -55,7 +55,7 @@ func (b browser) binary(cache, v string) (string, error) {
 	if !b.valid(v) {
 		return "", fmt.Errorf("invalid %s version %q", b.name, v)
 	}
-	path, err := executable(filepath.Join(b.root(cache), v), b.paths)
+	path, err := readyBinary(b.name+"-"+v, filepath.Join(b.root(cache), v), b.paths)
 	if err != nil && b.name == "chrome" {
 		// Zinc 0.2 stored Chrome directly under cache/<version>.
 		return executable(filepath.Join(cache, v), b.paths)
@@ -81,7 +81,7 @@ func (b browser) cached(cache string) ([]string, error) {
 			if !d.IsDir() || !b.valid(d.Name()) {
 				continue
 			}
-			if path, err := executable(filepath.Join(root, d.Name()), b.paths); err == nil {
+			if path, err := b.binary(cache, d.Name()); err == nil {
 				found[d.Name()] = path
 			}
 		}

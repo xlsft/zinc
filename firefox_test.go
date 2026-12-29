@@ -113,6 +113,9 @@ func TestOfflineESROnly(t *testing.T) {
 	}
 	const v = "140.12.0esr"
 	fixtureFile(t, filepath.Join(b.root(root), v, b.paths[0]), "browser")
+	if err := recordInstall("firefox-"+v, filepath.Join(b.root(root), v), b.paths); err != nil {
+		t.Fatal(err)
+	}
 	for _, query := range []string{v, "140", "latest"} {
 		got, err := b.ensure(query, true)
 		if err != nil || got.version != v {

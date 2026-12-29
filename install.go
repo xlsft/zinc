@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/gofrs/flock"
 )
@@ -50,7 +52,7 @@ func publish(key, dir string, paths []string, prepare func(tmp, dest string) err
 	}
 	defer lock.Close()
 	// Another process may have completed the same download while we waited.
-	if _, err := executable(dir, paths); err == nil {
+	if _, err := readyBinary(key, dir, paths); err == nil {
 		return nil
 	}
 	parent := filepath.Dir(dir)
@@ -69,7 +71,7 @@ func publish(key, dir string, paths []string, prepare func(tmp, dest string) err
 	if err := prepare(tmp, dest); err != nil {
 		return err
 	}
-	if _, err := executable(dest, paths); err != nil {
+	if err := recordInstall(key, dest, paths); err != nil {
 		return err
 	}
 	// Move an incomplete entry aside only after validating its replacement.
@@ -87,4 +89,56 @@ func publish(key, dir string, paths []string, prepare func(tmp, dest string) err
 	}
 	fmt.Fprintln(os.Stderr, "Installed in", dir)
 	return nil
+}
+
+// The manifest is a completion marker, not a source of executable paths.
+type manifest struct {
+	Build    string `json:"build"`
+	Platform string `json:"platform"`
+	Binary   string `json:"binary"`
+	Size     int64  `json:"size"`
+}
+
+func describeInstall(key, dir string, paths []string) (manifest, error) {
+	path, err := executable(dir, paths)
+	if err != nil {
+		return manifest{}, err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return manifest{}, err
+	}
+	rel, err := filepath.Rel(dir, path)
+	if err != nil {
+		return manifest{}, err
+	}
+	return manifest{key, runtime.GOOS + "/" + runtime.GOARCH, filepath.ToSlash(rel), info.Size()}, nil
+}
+
+func recordInstall(key, dir string, paths []string) error {
+	data, err := describeInstall(key, dir, paths)
+	if err != nil {
+		return err
+	}
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return err
+	}
+	return writeAtomic(filepath.Join(dir, "zinc.json"), raw)
+}
+
+func readyBinary(key, dir string, paths []string) (string, error) {
+	expected, err := describeInstall(key, dir, paths)
+	if err != nil {
+		return "", err
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "zinc.json"))
+	if err != nil {
+		return "", err
+	}
+	var got manifest
+	if json.Unmarshal(raw, &got) != nil || got != expected {
+		return "", fmt.Errorf("incomplete or changed installation %s", key)
+	}
+	return filepath.Join(dir, expected.Binary), nil
 }

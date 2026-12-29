@@ -51,3 +51,26 @@ func TestPruneDuringRun(t *testing.T) {
 		t.Fatal("pruned busy cache")
 	}
 }
+
+func TestManifestDetectsIncompleteOrChangedBuild(t *testing.T) {
+	dir := t.TempDir()
+	paths := []string{"browser"}
+	file := filepath.Join(dir, "browser")
+	fixtureFile(t, file, "valid")
+	if _, err := readyBinary("build", dir, paths); err == nil {
+		t.Fatal("accepted missing manifest")
+	}
+	if err := recordInstall("build", dir, paths); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := readyBinary("other", dir, paths); err == nil {
+		t.Fatal("accepted wrong build")
+	}
+	if got, err := readyBinary("build", dir, paths); err != nil || got != file {
+		t.Fatalf("%q, %v", got, err)
+	}
+	fixtureFile(t, file, "truncated")
+	if _, err := readyBinary("build", dir, paths); err == nil {
+		t.Fatal("accepted changed binary")
+	}
+}
