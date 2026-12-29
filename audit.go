@@ -17,10 +17,10 @@ import (
 )
 
 type options struct {
-	browser, output, wait      string
-	width, height, delay       int
-	mobile, dark, cached, json bool
-	timeout                    time.Duration
+	browser, output, wait               string
+	width, height, delay                int
+	mobile, dark, cached, json, visible bool
+	timeout                             time.Duration
 }
 
 func (o *options) flags(f *flag.FlagSet) {
@@ -81,6 +81,8 @@ func pageURL(s string) (string, error) {
 type auditCommand func(string, []string) (int, error)
 
 var audits = map[string]auditCommand{
+	"vitals": vitalsCLI,
+
 	"lighthouse": lighthouseCLI,
 
 	"inspect": inspectCLI,
@@ -154,7 +156,7 @@ func (o options) withBrowser(fn func(context.Context, *page) error) error {
 	defer stop()
 	ctx, cancel := context.WithTimeout(parent, o.timeout)
 	defer cancel()
-	session, err := driver.Start(ctx, binary, firefox, false)
+	session, err := driver.Start(ctx, binary, firefox, o.visible)
 	if err != nil {
 		return err
 	}
