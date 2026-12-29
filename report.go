@@ -6,6 +6,7 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"errors"
+	"flag"
 	"fmt"
 	"html/template"
 	"image"
@@ -34,6 +35,8 @@ type report struct {
 	Trace           telemetry
 	Desktop, Mobile preview
 	Lighthouse      lhResult
+	Phone           pageSample
+	Captured        string
 }
 
 type preview struct {
@@ -79,13 +82,16 @@ func browserLabel(target string) string {
 
 func render(r report) ([]byte, error) {
 	t, err := template.New("report").Funcs(template.FuncMap{
-		"browser":    browserLabel,
-		"dimensions": func(s string) string { return strings.Replace(s, "x", " × ", 1) },
-		"value":      display,
-		"score":      func(n *float64) string { return fmt.Sprintf("%.0f", *n*100) },
-		"font":       func() string { return base64.StdEncoding.EncodeToString(reportFont) },
-		"kb":         func(n int64) string { return fmt.Sprintf("%.1f", float64(n)/1000) },
-		"urlLabel":   cleanURL,
+		"browser":     browserLabel,
+		"dimensions":  func(s string) string { return strings.Replace(s, "x", " × ", 1) },
+		"value":       display,
+		"score":       func(n *float64) string { return fmt.Sprintf("%.0f", *n*100) },
+		"font":        func() string { return base64.StdEncoding.EncodeToString(reportFont) },
+		"kb":          kb,
+		"top":         topRequests,
+		"localRows":   report.localRows,
+		"networkRows": report.networkRows,
+		"urlLabel":    cleanURL,
 	}).Parse(dashboard)
 	if err != nil {
 		return nil, err
@@ -104,6 +110,21 @@ func reportCLI(target string, args []string) (int, error) {
 	}
 	if err := o.parse(f, args); err != nil {
 		return 1, err
+	}
+	if o.mobile {
+		w, h := 1440, 900
+		f.Visit(func(fl *flag.Flag) {
+			switch fl.Name {
+			case "width":
+				w = o.width
+			case "height":
+				h = o.height
+			}
+		})
+		o.width, o.height = w, h
+		if !validSize(w, h) {
+			return 1, errors.New("invalid desktop viewport")
+		}
 	}
 	if o.output == "" {
 		o.output = "zinc-report"
@@ -133,42 +154,29 @@ func reportCLI(target string, args []string) (int, error) {
 	var r report
 	for _, device := range []string{"desktop", "mobile"} {
 		sel := o
-		if device == "mobile" {
+		sel.mobile = device == "mobile"
+		if sel.mobile {
 			sel.width, sel.height = 390, 844
-			sel.mobile = true
-		} else {
-			sel.mobile = false
 		}
 		err = sel.withBrowser(func(ctx context.Context, p *page) error {
-			if device == "desktop" {
-				m, t, err := sel.measure(ctx, p, target)
-				if err != nil {
-					return err
-				}
-				r.Metrics, r.Trace = m, t
-			} else {
-				if p.Firefox {
-					sel.mobile = false
-				}
-				if err := sel.load(ctx, p, target); err != nil {
-					return err
-				}
+			if p.Firefox {
+				sel.mobile = false
 			}
-			buf, err := p.Screenshot("png", false, nil)
+			s, buf, err := sel.sample(ctx, p, target, src)
 			if err != nil {
-				return err
+				return fmt.Errorf("%s: %w", device, err)
 			}
 			if err = write("screenshots/"+device+".png", buf); err != nil {
 				return err
 			}
-
-			if device == "desktop" {
-				r.Desktop = thumbnail(buf, 820)
-				r.Audit, err = scanAxe(p, src, "")
-			} else {
+			if device == "mobile" {
+				r.Phone = s
 				r.Mobile = thumbnail(buf, 240)
+				return s.save(tmp, "-mobile")
 			}
-			return err
+			r.Metrics, r.Trace, r.Audit, r.Captured = s.Metrics, s.Trace, s.Audit, s.Captured
+			r.Desktop = thumbnail(buf, 820)
+			return s.save(tmp, "")
 		})
 		if err != nil {
 			return 1, err
@@ -188,11 +196,6 @@ func reportCLI(target string, args []string) (int, error) {
 		}
 		r.Lighthouse = parsed
 	}
-	for name, val := range map[string]any{"metrics.json": r.Metrics, "network.har": r.Trace.har(), "console.json": r.Trace.Console, "a11y.json": r.Audit} {
-		if err = outputJSON(filepath.Join(tmp, name), val); err != nil {
-			return 1, err
-		}
-	}
 	body, err := render(r)
 	if err != nil {
 		return 1, err
@@ -210,7 +213,7 @@ func reportCLI(target string, args []string) (int, error) {
 		}
 	}
 	if o.json {
-		return 0, outputJSON("", obj{"file": path, "metrics": r.Metrics, "violations": len(r.Audit.Violations)})
+		return 0, outputJSON("", obj{"file": path, "metrics": r.Metrics, "violations": len(r.Audit.Violations), "mobileMetrics": r.Phone.Metrics, "mobileViolations": len(r.Phone.Audit.Violations)})
 	}
 	fmt.Println(path)
 	return 0, nil

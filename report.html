@@ -25,9 +25,13 @@ h1 {font-size:clamp(18px,2.2vw,24px); line-height:1.35; margin:36px 0 6px}
 h2,caption {font-size:16px; font-weight:700; text-align:left; padding-bottom:8px}
 header,p,figcaption,th {color:var(--muted)}
 section {margin-top:32px}
-.tables {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr)); gap:28px 48px}
+.tables {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(370px,100%),1fr)); gap:28px 48px}
 table {width:100%; align-self:start}
 th,td {padding:4px 0}
+.tables>*, table {min-width:0}
+.note {font-size:12px; margin-top:12px}
+h3 {font-size:14px; margin:6px 0}
+th+th {text-align:right}
 th {font-weight:400; text-align:left}
 td {padding-left:12px; text-align:right; white-space:nowrap}
 details,section>p+p {margin-top:8px}
@@ -42,6 +46,8 @@ figcaption {margin-top:6px}
 @media(max-width:660px) {
   body {padding:20px 16px; font-size:13px}
   header svg {width:142px}
+  td {padding-left:4px}
+  table {font-size:12px}
   .shots {grid-template-columns:1fr}
   .shots figure+figure {max-width:240px}
 }
@@ -58,29 +64,19 @@ figcaption {margin-top:6px}
   <span>Page report</span>
 </header>
 <main>
-{{with .Metrics}}
-<h1>{{.URL}}</h1>
-<p>{{browser .Browser}}{{if ne .Version "system"}} {{.Version}}{{end}} · {{dimensions .Viewport}} · Local measurement</p>
-<section class="tables" aria-label="Measurements">
+<h1>{{.Metrics.URL}}</h1>
+<p>{{browser .Metrics.Browser}}{{if ne .Metrics.Version "system"}} {{.Metrics.Version}}{{end}} · Desktop {{dimensions .Metrics.Viewport}} · Mobile {{dimensions .Phone.Metrics.Viewport}}</p>
+<p>Local measurement · {{.Captured}} · Mobile {{.Phone.Captured}}</p>
+{{if ne .Phone.Metrics.URL .Metrics.URL}}<p>Mobile destination · {{urlLabel .Phone.Metrics.URL}}</p>{{end}}
+<section class="tables" aria-label="Local measurements">
   <table>
     <caption>Performance</caption>
-    <tr><th>TTFB</th><td>{{printf "%.0f" .TTFB}} ms</td></tr>
-    <tr><th>FCP</th><td>{{value .FCP "ms"}}</td></tr>
-    <tr><th>LCP</th><td>{{value .LCP "ms"}}</td></tr>
-    <tr><th>CLS</th><td>{{value .CLS ""}}</td></tr>
-    <tr><th>DOMContentLoaded</th><td>{{printf "%.0f" .DOM}} ms</td></tr>
-    <tr><th>Load</th><td>{{printf "%.0f" .Load}} ms</td></tr>
+    {{template "compare" localRows .}}
   </table>
   <table>
     <caption>Network</caption>
-    <tr><th>Requests</th><td>{{.Requests}}</td></tr>
-    <tr><th>Transferred</th><td>{{kb .Bytes}} KB</td></tr>
-    <tr><th>JavaScript</th><td>{{kb .JS}} KB</td></tr>
-    <tr><th>CSS</th><td>{{kb .CSS}} KB</td></tr>
-    <tr><th>Failed requests</th><td>{{.Failed}}</td></tr>
-    <tr><th>Broken images</th><td>{{.Broken}}</td></tr>
+    {{template "compare" networkRows .}}
   </table>
-{{end}}
   {{with .Lighthouse.Categories}}
   <table>
     <caption>Lighthouse</caption>
@@ -89,9 +85,13 @@ figcaption {margin-top:6px}
   </table>
   {{end}}
 </section>
-{{with .Audit}}
-<section>
-  <h2>Accessibility</h2>
+<p class="note">¹ Long tasks after FCP through the end of local observation. Lighthouse measures TBT separately.</p>
+<section><h2>Accessibility · axe-core</h2>
+<div class="tables">
+<div><h3>Desktop</h3>{{template "axe" .Audit}}</div>
+<div><h3>Mobile</h3>{{template "axe" .Phone.Audit}}</div>
+</div></section>
+{{define "axe"}}
   <p>{{.Passed}} passed · {{len .Violations}} failed · {{len .Incomplete}} for review</p>
   {{range .Violations}}<details>
     <summary><b class="alert">{{.Impact}}</b> · {{.ID}} · {{.Help}} ({{len .Nodes}})</summary>
@@ -101,14 +101,27 @@ figcaption {margin-top:6px}
     <summary>Review · {{.ID}} · {{.Help}} ({{len .Nodes}})</summary>
     {{template "nodes" .}}
   </details>{{end}}
-</section>
 {{end}}
 <section>
-  <h2>Diagnostics</h2>
+  <h2>Network and console</h2>
+  <div class="tables">
+    <div><h3>Desktop</h3>{{template "trace" .}}</div>
+    <div><h3>Mobile</h3>{{template "trace" .Phone}}</div>
+  </div>
+</section>
+{{define "trace"}}
   {{range .Trace.Network}}{{if or (ge .Status 400) .Error}}<p><b class="alert">{{if .Status}}{{.Status}}{{else}}Failed{{end}}</b> {{urlLabel .URL}} {{.Error}}</p>{{end}}{{end}}
   {{range .Trace.Console}}<p><b>{{.Level}}</b> {{.Text}}</p>{{end}}
   {{if and (not .Trace.Console) (not .Metrics.Failed)}}<p>No console messages or failed requests.</p>{{end}}
-</section>
+  {{if .Trace.Network}}
+  <details><summary>Largest transfers</summary>{{template "requests" top .Trace false}}</details>
+  <details><summary>Slowest requests</summary>{{template "requests" top .Trace true}}</details>
+  {{end}}
+{{end}}
+{{define "requests"}}<table class="resources"><tr><th>Resource</th><th>Size</th><th>Time</th></tr>
+{{range .}}<tr><th>{{urlLabel .URL}}</th><td>{{kb .Bytes}}</td><td>{{printf "%.0f" .Duration}} ms</td></tr>{{end}}</table>{{end}}
+{{define "compare"}}<tr><th>Metric</th><th>Desktop</th><th>Mobile</th></tr>
+{{range .}}<tr><th>{{.Label}}</th><td>{{.Desktop}}</td><td>{{.Mobile}}</td></tr>{{end}}{{end}}
 <section class="shots" aria-label="Page previews">
   <figure><img alt="Desktop capture" {{with .Desktop}}{{if .JPEG}}src="data:image/jpeg;base64,{{.Data}}"{{else}}src="data:image/png;base64,{{.Data}}"{{end}}{{end}}><figcaption>Desktop</figcaption></figure>
   <figure><img alt="Mobile capture" {{with .Mobile}}{{if .JPEG}}src="data:image/jpeg;base64,{{.Data}}"{{else}}src="data:image/png;base64,{{.Data}}"{{end}}{{end}}><figcaption>Mobile</figcaption></figure>
