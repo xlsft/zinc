@@ -114,9 +114,22 @@ The table shows the second measurement minus the first. Use the same viewport an
 ```sh
 zinc report localhost:3000 --open
 zinc report localhost:3000 --lighthouse -o artifacts/homepage
+zinc report https://example.com --lighthouse --runs 3 --field -o artifacts/public
 ```
 
-Choose a new output directory for each run. The default is `zinc-report/`. Open `index.html` offline to see load metrics, desktop and mobile screenshots, accessibility findings and diagnostics. Separate files include `metrics.json`, `a11y.json`, `console.json`, `network.har` and the screenshots. Add `--lighthouse` to include the full JSON and HTML Lighthouse reports.
+Choose a new directory for each run. The default is `zinc-report/`. Open `index.html` offline for the comparison. Keep the source files for detailed analysis.
+
+| Data | How Zinc collects it | Files |
+| --- | --- | --- |
+| Local observations | Two clean sessions, desktop and a 390 × 844 mobile viewport. Each records timings, traffic, console messages, accessibility findings and a screenshot. Firefox uses the viewport size only. | `metrics.json`, `a11y.json`, `network.har`, `console.json`, their `-mobile` counterparts and `screenshots/` |
+| Lighthouse | `--lighthouse` runs both desktop and mobile presets in Chromium. Run `zinc lighthouse install` once. With `--runs 3`, Zinc selects the median Performance run independently for each device. | `lighthouse.html` and `lighthouse.json` for desktop, plus `lighthouse-mobile.html` and `lighthouse-mobile.json`. With `--mobile` the primary files hold mobile results and the other pair uses `-desktop`. |
+| Real users | `--field` sends the requested URL and origin to Google CrUX for desktop and phone data. Requires `CRUX_API_KEY`. Use only public URLs. | `field.json` |
+
+The summary includes Lighthouse scores, FCP, LCP, TBT, CLS, Speed Index, audit counts, estimated savings and examples of affected resources. Open the full Lighthouse HTML files for all audits, the filmstrip and detailed tables. The local viewport checks use your network. Lighthouse uses its own emulation and throttling settings. Scores can differ from [PageSpeed Insights](https://developers.google.com/speed/docs/insights/v5/about).
+
+Field data covers 28 days. Each table shows the 75th percentile and the share of good, intermediate and poor experiences. Zinc keeps page and origin results separate. A missing LCP or CLS prevents assessment. If INP alone is missing, the assessment uses LCP and CLS. Local blocking time cannot substitute for INP.
+
+Reuse a saved snapshot for the same URL with `zinc report https://example.com --field-file artifacts/public/field.json`. This skips CrUX requests. The snapshot retains the original collection period. Only request fresh results with `--field`.
 
 Review artifacts before sharing. Screenshots, rendered HTML, URLs, console messages and reports can contain private data.
 
