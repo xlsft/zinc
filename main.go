@@ -6,94 +6,90 @@ import (
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		printUsage()
+	code, err := runCLI(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
+	os.Exit(code)
+}
 
-	if os.Args[1] == "--version" || os.Args[1] == "-v" {
-		fmt.Println("zinc", appVersion)
-		os.Exit(0)
+func help(arg string) bool { return arg == "--help" || arg == "-h" }
+
+func runCLI(args []string) (int, error) {
+	if len(args) == 0 {
+		printUsage()
+		return 1, nil
 	}
-
-	switch os.Args[1] {
+	command, args := args[0], args[1:]
+	if help(command) || (len(args) > 0 && help(args[0])) {
+		printUsage()
+		return 0, nil
+	}
+	switch command {
+	case "--version", "-v":
+		fmt.Println("zinc", appVersion)
+		return 0, nil
 	case "install":
-		if len(os.Args) < 3 {
-			printUsage()
-			os.Exit(1)
-		}
-		if err := cmdInstall(os.Args[2]); err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
-			os.Exit(1)
+		if len(args) == 1 {
+			return 0, cmdInstall(args[0])
 		}
 	case "run":
-		args := os.Args[2:]
 		cacheOnly := false
 		for len(args) > 0 && (args[0] == "--cache" || args[0] == "-c") {
 			cacheOnly = true
 			args = args[1:]
 		}
-		if len(args) < 1 {
-			printUsage()
-			os.Exit(1)
+		if len(args) > 0 {
+			if help(args[0]) {
+				printUsage()
+				return 0, nil
+			}
+			return cmdRun(args[0], args[1:], cacheOnly)
 		}
-		code, err := cmdRun(args[0], args[1:], cacheOnly)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
-			os.Exit(1)
-		}
-		os.Exit(code)
 	case "list":
-		prefix := ""
-		if len(os.Args) >= 3 {
-			prefix = os.Args[2]
+		if len(args) == 0 {
+			return 0, cmdList("")
 		}
-		if err := cmdList(prefix); err != nil {
-			fmt.Fprintln(os.Stderr, "error:", err)
-			os.Exit(1)
+		if len(args) == 1 {
+			return 0, cmdList(args[0])
 		}
 	case "cache":
-		if len(os.Args) < 3 {
+		if len(args) == 2 && help(args[1]) {
 			printUsage()
-			os.Exit(1)
+			return 0, nil
 		}
-		switch os.Args[2] {
-		case "list":
-			if err := cmdCacheList(); err != nil {
-				fmt.Fprintln(os.Stderr, "error:", err)
-				os.Exit(1)
+		if len(args) == 1 {
+			switch args[0] {
+			case "list":
+				return 0, cmdCacheList()
+			case "prune":
+				return 0, cmdCachePrune()
 			}
-		case "prune":
-			if err := cmdCachePrune(); err != nil {
-				fmt.Fprintln(os.Stderr, "error:", err)
-				os.Exit(1)
-			}
-		default:
-			printUsage()
-			os.Exit(1)
 		}
-	default:
-		printUsage()
-		os.Exit(1)
 	}
+	printUsage()
+	return 1, fmt.Errorf("invalid arguments for %q", command)
 }
 
 func printUsage() {
-	fmt.Println(`zinc - Chrome version manager
+	fmt.Println(`zinc - browser version manager
 
 Usage:
-  zinc install <version>   Download a Chrome version into ~/.zinc/cache
-  zinc run [--cache] <version> [args...]  Download if needed and run a Chrome version
-  zinc list [prefix]       List installable versions (optionally filtered by prefix)
-  zinc cache list          List downloaded versions
-  zinc cache prune         Remove all downloaded versions
+  zinc install <target>                 Download a browser into ~/.zinc/cache
+  zinc run [-c | --cache] <target> [args...]  Launch a browser
+  zinc list [prefix | browser[@prefix]]       List available builds
+  zinc cache list                       List downloaded versions
+  zinc cache prune                      Remove all downloaded versions
+  zinc -v, --version                    Print Zinc version
+  zinc -h, --help                       Print usage
 
-Flags:
-  -c, --cache              run: only use a version already in the cache; never download
-  -v, --version            Print zinc version
+Targets:
+  Chrome (default)    latest, 115, 115.0.5790, 149.0.7827.196
+  chrome@<version>    Also stable, beta, dev, canary
+  firefox@<version>   Release or ESR, e.g. latest, 140, 140.0, stable, esr
+  Local only          chromium@system, edge@system, safari@system, safari@preview
 
-Version can be:
-  latest                   The newest available version
-  149.0.7827.196           Exact version
-  115                      Latest version starting with "115"`)
+Use -c or --cache before the target to run a cached build without downloading.
+Arguments after the target go to the browser. Safari accepts URLs or --version.`)
 }

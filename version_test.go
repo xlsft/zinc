@@ -32,12 +32,12 @@ func TestParseVersion(t *testing.T) {
 }
 
 func TestLatestVersion(t *testing.T) {
-	entries := []versionEntry{
-		{Version: "113.0.5672.0"},
-		{Version: "115.0.5790.170"},
-		{Version: "114.0.5735.90"},
+	entries := []string{
+		"113.0.5672.0",
+		"115.0.5790.170",
+		"114.0.5735.90",
 	}
-	got, err := latestVersion(entries)
+	got, err := pick(entries, "latest", chromeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,12 +47,12 @@ func TestLatestVersion(t *testing.T) {
 }
 
 func TestLatestPrefix(t *testing.T) {
-	entries := []versionEntry{
-		{Version: "115.0.5790.100"},
-		{Version: "115.0.5790.170"},
-		{Version: "116.0.5845.96"},
+	entries := []string{
+		"115.0.5790.100",
+		"115.0.5790.170",
+		"116.0.5845.96",
 	}
-	got, err := latestPrefix(entries, "115")
+	got, err := pick(entries, "115", chromeVersion)
 	if err != nil {
 		t.Fatal(err)
 	}

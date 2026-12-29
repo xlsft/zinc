@@ -1,15 +1,17 @@
-<img src="docs/assets/banner.svg" alt="@xlsft/zinc — Go / macOS / Linux / Windows" width="100%">
+<img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome, Chromium, Firefox, Edge and Safari · Go / macOS / Linux / Windows" width="100%">
 
-A Chrome version manager written in Go.
+A browser version manager written in Go.
 
-It downloads standalone Chrome for Testing builds into `~/.zinc/cache` and runs them without touching the system installation.
+Zinc downloads Chrome for Testing and Firefox into `~/.zinc/cache`. You can also launch an installed Chromium, Microsoft Edge, Safari or Safari Technology Preview.
 
 ## Supported platforms
 
 - macOS Intel (`darwin/amd64`)
 - macOS Apple Silicon (`darwin/arm64`)
-- Linux x64 (`linux/amd64`)
+- Linux x64 and ARM64 (`linux/amd64`, `linux/arm64`)
 - Windows x64 (`windows/amd64`)
+
+Firefox packages are en-US, starting at version 115. Linux ARM64 requires Firefox 136+ or Chrome for Testing 153.0.8001.0+. Install 7-Zip and put `7z` on PATH for Firefox on Windows. On Linux the browsers require their usual system libraries.
 
 ## Quick install
 
@@ -23,7 +25,7 @@ The binary is installed into `~/.local/bin` by default. To use a different direc
 curl -fsSL https://raw.githubusercontent.com/xlsft/zinc/main/install.sh | INSTALL_DIR=/usr/local/bin bash
 ```
 
-`install.sh` downloads Go automatically if it is missing or too old, builds `zinc` for your platform, and installs `less` if it is not present (needed for paged `zinc list`).
+`install.sh` downloads Go automatically if it is missing or too old and builds `zinc` for your platform. Install `less` separately for paged lists.
 
 ## Build from source
 
@@ -35,42 +37,73 @@ go build -o zinc .
 
 ## Usage
 
+```text
+zinc install <target>
+zinc run [-c | --cache] <target> [args...]
+zinc list [prefix | browser[@prefix]]
+zinc cache list
+zinc cache prune
+zinc -v, --version
+zinc -h, --help
 ```
-zinc install <version>          # download Chrome into the cache
-zinc run <version> [args...]    # download if needed and run
-zinc run -c, --cache <version>  # run only from the cache, never download
-zinc list [prefix]              # list installable versions
-zinc cache list                 # list downloaded versions
-zinc cache prune                # remove everything from the cache
-zinc -v, zinc --version         # print zinc version
-```
 
-`zinc run` flags:
+Existing commands still select Chrome. Add a browser name and `@` to choose a browser explicitly.
 
-- `-c`, `--cache` — resolve the version only among cached builds; if it is not in the cache, zinc exits with an error and nothing is downloaded or started. Works with `latest`, exact versions, and prefixes.
-
-### Version format
-
-- `latest` — the newest available version.
-- `149.0.7827.196` — exact version.
-- `115` — the latest version starting with `115`.
-
-`zinc list` prints versions from newest to oldest and pipes the output through `less` when available.
-
-### Examples
-
-```bash
+```sh
 zinc install latest
 zinc install 149.0.7827.196
-zinc install 115
-
 zinc run 115 --version
-zinc run latest https://example.com
 zinc run -c 115 --version
+zinc run latest https://example.com
+zinc list 115.0.5790
+
+zinc install chrome@stable
+zinc run chrome@beta https://example.com
+zinc run -c chrome@stable --version
+
+zinc list firefox
+zinc list firefox@140
+zinc install firefox@esr
+zinc run firefox@140 --version
+zinc run --cache firefox@esr --version
 ```
 
-## Cache
+| Browser | Version selection |
+| --- | --- |
+| Chrome for Testing | `latest` selects the highest available version, which may be Canary. Use `stable`, `beta`, `dev` or `canary` for a channel. Four components select an exact build. Shorter strings such as `115` and `115.0.5790` select the newest matching prefix. |
+| Firefox | `latest` and major prefixes select regular releases. Use `stable` or `esr` for the current release in each channel. Specify an exact version such as `140.0`, `140.0.1` or `140.0esr` to pin a build. |
 
-- Downloaded Chrome versions live in `~/.zinc/cache/<version>/`.
-- The installable versions list is cached in `~/.zinc/versions.json` for 1 hour.
-- Pressing `Ctrl+C` (`SIGINT`) terminates the running Chrome process, but the cached files are kept.
+`zinc list` prints newest first and uses `less` in a terminal when available. The Firefox list includes regular and ESR releases.
+
+Put `-c` or `--cache` before the target to prevent Zinc from contacting the network. In that mode `latest` and prefixes search only installed builds, including Firefox ESR. Named channels use the last successful installation or run through that channel. A missing build or unknown channel fails without starting a browser. Browser networking is independent of this flag.
+
+## Installed browsers
+
+```sh
+zinc list edge
+zinc run edge@system https://example.com
+zinc run chromium@system --version
+zinc list safari
+zinc run safari@system https://example.com
+zinc run safari@preview --version
+```
+
+Zinc looks in standard application locations on macOS and Windows and on PATH on Linux. Local browsers support `list` and `run` only. Safari and Safari Technology Preview are macOS-only. They accept HTTP(S) URLs or `--version` and use their existing profiles. Zinc hands Safari URLs to macOS and exits.
+
+## Cache and profiles
+
+- New downloads live under `~/.zinc/cache/<browser>/<os>-<arch>/<version>/`. Zinc also reads existing Chrome installs from `~/.zinc/cache/<version>/`.
+- Catalogs under `~/.zinc/` refresh after one hour. Firefox downloads are checked against Mozilla's SHA-512 sums.
+- Chrome and Firefox use separate profiles under `~/.zinc/profiles/<browser>/<version>/`. Pass `--user-data-dir=PATH` for Chrome or `--profile PATH` for Firefox to use your own. For parallel runs of the same version, supply distinct directories.
+- `zinc cache list` keeps bare Chrome versions and prefixes Firefox entries with `firefox@`. `zinc cache prune` removes all downloaded builds and channel selections while preserving profiles and system installations. It refuses to run while Zinc is installing or running a managed browser.
+- Ctrl+C forwards the interrupt to the launched process on Unix and stops it on Windows. Cached builds remain installed.
+
+## Development
+
+```sh
+go test -race -cover ./...
+go vet ./...
+gofmt -l .
+```
+
+CI also runs Staticcheck and ShellCheck. Ready pull requests and pushes to main test real Chrome Stable and Firefox ESR installations on Linux, macOS and Windows.

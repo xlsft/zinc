@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="416" viewBox="0 0 1280 416">
 <title>xlsft’s zinc</title>
+<desc>Zinc surrounded by blueprint icons for Chrome and Chromium, Firefox, Edge and Safari.</desc>
 <defs>
   <pattern id="grid" width="80" height="80" x="10" y="48" patternUnits="userSpaceOnUse">
     <path d="M0 20H80M0 40H80M0 60H80M20 0V80M40 0V80M60 0V80" stroke="white" opacity=".085"/>
@@ -38,37 +39,101 @@
 <path transform="translate(31200)" d="M717 0L596 836L580 836L493 1060L687 1060L811 174L829 174L916 1060L1133 1060L990 0ZM180 0L67 1060L277 1060L351 174L369 174L493 1060L687 1060L598 836L584 836L463 0Z"/>
 <path transform="translate(32400)" d="M518 -20Q398 -20 311 -13Q224 -6 153 10L179 212Q287 196 368 188Q449 180 518 180Q675 180 746 209.5Q817 239 817 304Q817 348 793 370.5Q769 393 719 405L460 473Q310 511 239.5 571Q169 631 169 749Q169 922 304.5 1001Q440 1080 736 1080Q812 1080 879.5 1075.5Q947 1071 1019 1060L995 866Q913 874 850 877Q787 880 730 880Q555 880 476.5 851.5Q398 823 398 758Q398 715 428 695.5Q458 676 521 661L732 608Q895 568 971 500.5Q1047 433 1047 307Q1047 136 920.5 58Q794 -20 518 -20Z"/></g>
 <path fill="url(#grid)" d="M660 0H1280V416H660Z"/>
-<g transform="translate(970 0)" stroke="white" fill="none">
-  <g opacity=".75">
-    <path d="M-150 120V22M150 120V22M-150 32H150M-159 130H-222M-159 208H-222M-159 286H-222M-210 130V286"/>
-    <path d="M-150 32l12-3v6ZM150 32l-12-3v6ZM-210 130l3 11h-6ZM-210 208l3-11h-6ZM-210 208l3 11h-6ZM-210 286l3-11h-6Z" stroke="none" fill="white"/>
-    <path stroke-dasharray="5 5" d="M-150 130V286M150 130V286"/>
-  </g>
-  <g stroke-width="2.5">
-    <g transform="translate(0 286)">
-  <path d="M-150 0v18a150 75 0 0 0 300 0V0" fill="#2469DC"/>
-  <ellipse rx="150" ry="75" fill="#2B7FFF"/>
+<g xmlns:xlink="http://www.w3.org/1999/xlink" transform="translate(970 208)" fill="none" stroke="white">
+  <defs>
+    <g id="disc" stroke-width="2.4">
+      <path d="M-91 0v13a91 57 0 0 0 182 0V0" fill="#2469DC"/>
+      <ellipse rx="91" ry="57" fill="#2B7FFF"/>
+    </g>
+    <g id="tick">
+      <path d="M0-78v14M7.65-77.62l-.78 7.96" stroke-width="2.4"/>
+    </g>
+    <g id="ticks">
+      <use xlink:href="#tick"/>
+      <use xlink:href="#tick" transform="rotate(11.25)"/>
+      <use xlink:href="#tick" transform="rotate(22.5)"/>
+      <use xlink:href="#tick" transform="rotate(33.75)"/>
+    </g>
+    <g id="guide">
+      <path d="M-110 0H110M0-70V70" opacity=".32" stroke-dasharray="14 4 2 4"/>
+      <path d="M-5 0H5M0-5V5" stroke-width="1.4"/>
+    </g>
+    <g id="corner">
+      <path d="M-286-168v-16h16" stroke-width="2"/>
+      <path d="M-256-158h91l40 40h27" opacity=".82"/>
+      <circle cx="-256" cy="-158" r="3" fill="white"/>
+      <circle cx="-98" cy="-118" r="3"/>
+    </g>
+  </defs>
 
-</g>
-    <g transform="translate(0 208)">
-  <path d="M-150 0v18a150 75 0 0 0 300 0V0" fill="#2469DC"/>
-  <ellipse rx="150" ry="75" fill="#2B7FFF"/>
+  <!-- Construction lines and dimension marks -->
+  <g opacity=".78">
+    <path stroke-dasharray="18 5 3 5" d="M0-196V196M-296-6H296M-181-6 0-121 181-6 0 109Z"/>
+    <path d="M-181-70V-109M181-70V-109M-181-99H-101M181-99H101M-181 72V108M181 72V108M-181 98H-101M181 98H101"/>
+    <path fill="white" stroke="none" d="M-181-99l10-3v6ZM181-99l-10-3v6ZM-181 98l10-3v6ZM181 98l-10-3v6Z"/>
+    <use xlink:href="#corner"/>
+    <use xlink:href="#corner" transform="scale(-1 1)"/>
+    <use xlink:href="#corner" transform="scale(1 -1)"/>
+    <use xlink:href="#corner" transform="scale(-1 -1)"/>
+  </g>
 
-</g>
-    <g transform="translate(0 130)">
-  <path d="M-150 0v18a150 75 0 0 0 300 0V0" fill="#2469DC"/>
-  <ellipse rx="150" ry="75" fill="#2B7FFF"/>
-  <g transform="scale(1 .5)" stroke-width="5">
-    <circle r="61"/>
-    <circle r="46" fill="#FFF" fill-opacity=".12"/>
-    <path d="M0-61H137M52.83 30.5L-15.67 149.15M-52.83 30.5L-121.33-88.15"/>
+  <!-- Zinc -->
+  <g transform="translate(0 -7) scale(.84)" stroke-linejoin="round" stroke-width="2.8">
+    <path d="M-77 0v17l77 46 77-46V0" fill="#2469DC"/>
+    <path d="M0 46v17M-77 9 0 55 77 9"/>
+    <path d="M-77 0 0-46 77 0 0 46Z" fill="#2B7FFF"/>
+    <path transform="matrix(10 0 0 10 -30 -20)" stroke="none" fill="white" d="M0 2L2 0H6L4 2H3L1 4H0ZM3 4L5 2H6V3L5 4Z"/>
   </g>
-</g>
+
+  <!-- Chrome and Chromium -->
+  <g transform="translate(-181 -6)">
+    <use xlink:href="#disc"/>
+    <g transform="scale(1 .62637)" stroke-width="4">
+      <circle r="37"/>
+      <circle r="28" fill="white" fill-opacity=".14"/>
+      <path d="M0-37H83.14M32.04 18.5l-41.57 72M-32.04 18.5l-41.57-72"/>
+    </g>
+    <use xlink:href="#guide"/>
   </g>
-  <path d="M0 12V404M-245 130H245" stroke-dasharray="18 5 3 5" opacity=".62"/>
-  <path d="M-8 130H8M0 122V138" stroke-width="1.75"/>
-  <path d="M105 182L182 259H239M45 108L108 45H228" opacity=".9"/>
-  <path d="M-286 40V24H-270M286 40V24H270M-286 376V392H-270M286 376V392H270" stroke-width="2" opacity=".8"/>
-  <g fill="white"><circle cx="105" cy="182" r="3"/><circle cx="45" cy="108" r="3"/></g>
+
+  <!-- Firefox -->
+  <g transform="translate(0 -121)">
+    <use xlink:href="#disc"/>
+    <g transform="translate(-1 1) scale(.815 .51)" stroke-linejoin="round" stroke-linecap="round" stroke-width="4.4">
+      <path fill="#FFF" fill-opacity=".1" d="M-69-48Q-80-65-69-87Q-64-69-43-64Q-31-68-22-65Q-20-77-2-86Q-13-69-11-58L6-48Q4-41-12-37L-19-22Q-9-11 8-10C18-10 24-16 33-8Q21-7 13 2C-3 15-23 2-34 3Q-25 25 2 26C31 26 52 2 46-27C40-53 9-58 16-98C25-70 62-63 74-29Q75-38 71-51C107-4 83 75 14 86C-54 96-101 39-83-24L-91-14Q-87-39-69-48Z"/>
+      <path d="M-83-24C-90 22-59 67-11 60C-34 57-50 41-55 22M74-29C83 10 58 47 27 54C46 44 52 27 51 12M-11 60Q10 62 27 54M-34 3Q-43-3-46-17"/>
+    </g>
+    <use xlink:href="#guide"/>
+  </g>
+
+  <!-- Microsoft Edge -->
+  <g transform="translate(181 -6)">
+    <use xlink:href="#disc"/>
+    <g transform="scale(.85 .5324)" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.3">
+      <path fill="#FFF" fill-opacity=".1" d="M-88 2C-87-48-48-88 3-88C50-88 90-53 90-12C90 17 72 32 44 32C22 32 9 23 4 16Q32 13 32-9C32-29 11-41-10-38C-42-35-54 3-35 30C-18 53 35 65 70 45C57 71 31 88 0 88C-51 88-88 46-88 2Z"/>
+      <path d="M-87-9C-70-40-26-54 7-38M-25-33C-76-9-88 43-34 81M32-9C32-34 44-47 65-47Q74-47 81-43"/>
+    </g>
+    <use xlink:href="#guide"/>
+  </g>
+
+  <!-- Safari -->
+  <g transform="translate(0 109)">
+    <use xlink:href="#disc"/>
+    <g transform="scale(1 .62637)">
+      <use xlink:href="#ticks"/>
+      <use xlink:href="#ticks" transform="rotate(45)"/>
+      <use xlink:href="#ticks" transform="rotate(90)"/>
+      <use xlink:href="#ticks" transform="rotate(135)"/>
+      <use xlink:href="#ticks" transform="rotate(180)"/>
+      <use xlink:href="#ticks" transform="rotate(225)"/>
+      <use xlink:href="#ticks" transform="rotate(270)"/>
+      <use xlink:href="#ticks" transform="rotate(315)"/>
+      <g transform="rotate(45)">
+        <path d="M0-74 11 0 0 74-11 0Z" fill="#2B7FFF" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M0-74 11 0H-11Z" fill="white"/>
+      </g>
+    </g>
+    <use xlink:href="#guide"/>
+  </g>
 </g>
 </svg>
