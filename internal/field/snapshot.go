@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/http"
+	"io"
 	"net/url"
 	"os"
 	"strings"
@@ -121,7 +121,15 @@ func Read(path, target string) (Snapshot, error) {
 		return f, err
 	}
 	defer file.Close()
-	if err = json.NewDecoder(http.MaxBytesReader(nil, file, 1<<20)).Decode(&f); err != nil {
+	const maxSnapshot = 1 << 20
+	data, err := io.ReadAll(io.LimitReader(file, maxSnapshot+1))
+	if err != nil {
+		return f, err
+	}
+	if len(data) > maxSnapshot {
+		return f, errors.New("field snapshot exceeds 1 MiB")
+	}
+	if err = json.Unmarshal(data, &f); err != nil {
 		return f, err
 	}
 	normalize := func(s string) string {

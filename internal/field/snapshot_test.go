@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/xlsft/zinc/internal/storage"
@@ -53,5 +55,27 @@ func TestReportCrUX(t *testing.T) {
 	}
 	if _, err := Read(path, "https://example.com/a"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestSnapshotRequiresOneBoundedDocument(t *testing.T) {
+	const url = "https://example.com/"
+	const doc = `{"url":"https://example.com/","source":"fixture","records":[{"scope":"url","device":"PHONE","metrics":{"LCP":{"p75":1200}}}]}`
+	path := filepath.Join(t.TempDir(), "field.json")
+	for _, tt := range []struct {
+		name, suffix string
+		valid        bool
+	}{
+		{"whitespace", " \n\t", true},
+		{"second object", "\n{}", false},
+		{"trailing junk", "garbage", false},
+		{"oversized", strings.Repeat(" ", (1<<20)+1), false},
+	} {
+		if err := os.WriteFile(path, []byte(doc+tt.suffix), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := Read(path, url); (err == nil) != tt.valid {
+			t.Errorf("%s: valid=%t error=%v", tt.name, tt.valid, err)
+		}
 	}
 }
