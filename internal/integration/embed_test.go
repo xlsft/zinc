@@ -49,7 +49,7 @@ func TestEmbeddedBrowser(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		fmt.Fprint(w, `<!doctype html><title>Fixture</title><main style="width:120px;height:80px"></main><script>console.error("example")</script>`)
+		fmt.Fprint(w, `<!doctype html><title>Fixture</title><main style="width:120px;height:80px"><button></button></main><script>console.error("example")</script>`)
 	}))
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
@@ -71,4 +71,15 @@ func TestEmbeddedBrowser(t *testing.T) {
 	if err != nil || img.Width != 120 || img.Height != 80 {
 		t.Fatalf("PNG: %+v, %v", img, err)
 	}
+
+	result, err := zinc.Accessibility(ctx, server.URL, opts, "main")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, violation := range result.Violations {
+		if violation.ID == "button-name" && len(violation.Nodes) > 0 {
+			return
+		}
+	}
+	t.Fatalf("expected an unlabeled button: %+v", result)
 }

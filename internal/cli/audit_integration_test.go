@@ -71,7 +71,7 @@ func TestBrowserAudits(t *testing.T) {
 			if err != nil || img.Width != 640 || img.Height != 480 {
 				t.Fatal(img, err)
 			}
-			var a accessibility
+			var a audit.Accessibility
 			read(run("a11y", "axe.json", 2, "--fail-on", "serious", "--json"), &a)
 			for _, v := range a.Violations {
 				if v.ID == "button-name" {

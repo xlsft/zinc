@@ -26,7 +26,7 @@ import (
 type report struct {
 	Field                fieldSnapshot
 	Metrics              audit.Metrics
-	Audit                accessibility
+	Audit                audit.Accessibility
 	Trace                audit.Trace
 	Desktop, Mobile      preview
 	Lighthouse, MobileLH lhResult
@@ -172,7 +172,7 @@ func reportCLI(target string, args []string) (int, error) {
 			}
 		}
 	}
-	src, err := axeSource()
+	src, err := audit.AxeSource(context.Background())
 	if err != nil {
 		return 1, err
 	}

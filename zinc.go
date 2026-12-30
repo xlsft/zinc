@@ -105,3 +105,19 @@ func Screenshot(ctx context.Context, url string, opts ScreenshotOptions) ([]byte
 	}
 	return cfg.Screenshot(ctx, browser.Manager{}, target, shot)
 }
+
+// AccessibilityResult includes axe-core violations and checks needing manual review.
+type AccessibilityResult = audit.Accessibility
+
+// Finding identifies an axe-core rule and the affected elements.
+type Finding = audit.Finding
+
+// Accessibility checks the document or a CSS selector using axe-core.
+// On first use it downloads and verifies the pinned script.
+func Accessibility(ctx context.Context, url string, opts Options, selector string) (AccessibilityResult, error) {
+	cfg, target, err := opts.prepare(ctx, url)
+	if err != nil {
+		return AccessibilityResult{}, err
+	}
+	return cfg.Accessibility(ctx, browser.Manager{}, target, selector)
+}

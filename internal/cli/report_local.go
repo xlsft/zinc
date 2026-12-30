@@ -13,7 +13,7 @@ import (
 type pageSample struct {
 	Metrics  audit.Metrics
 	Trace    audit.Trace
-	Audit    accessibility
+	Audit    audit.Accessibility
 	Captured string
 }
 
@@ -29,7 +29,7 @@ func (o options) sample(ctx context.Context, p *audit.Page, target, axe string) 
 	if err != nil {
 		return s, nil, err
 	}
-	s.Audit, err = scanAxe(p, axe, "")
+	s.Audit, err = audit.ScanAxe(p, axe, "")
 	return s, buf, err
 }
 

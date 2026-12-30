@@ -16,8 +16,8 @@ func TestPageURL(t *testing.T) {
 }
 
 func TestAxeImpact(t *testing.T) {
-	a := accessibility{Violations: []finding{{Impact: "serious"}}, Incomplete: []finding{{Impact: "critical"}}}
-	if !a.fails("serious") || !a.fails("minor") || a.fails("critical") || a.fails("") {
+	a := audit.Accessibility{Violations: []audit.Finding{{Impact: "serious"}}, Incomplete: []audit.Finding{{Impact: "critical"}}}
+	if !fails(a, "serious") || !fails(a, "minor") || fails(a, "critical") || fails(a, "") {
 		t.Fatal("wrong impact threshold")
 	}
 	if code, err := Run([]string{"a11y", "localhost", "--fail-on", "typo"}); code != 1 || err == nil {

@@ -128,7 +128,7 @@ func vitalsCLI(target string, args []string) (int, error) {
 		if o.visible && (*duration <= 0 || *duration >= o.Timeout) {
 			return 1, errors.New("use a positive --duration shorter than --timeout")
 		}
-		src, err := auditScript("web-vitals@6.2.3/dist/web-vitals.iife.js", "1e5e9b9af6b8d71cfef508e5a869c53b4cf2bbccad8c9b5ac664c34e93f6151a")
+		src, err := audit.Script(context.Background(), "web-vitals@6.2.3/dist/web-vitals.iife.js", "1e5e9b9af6b8d71cfef508e5a869c53b4cf2bbccad8c9b5ac664c34e93f6151a")
 		if err != nil {
 			return 1, err
 		}

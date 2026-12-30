@@ -2,86 +2,17 @@ package cli
 
 import (
 	"context"
-	"crypto/sha256"
 	"fmt"
-	"io"
-	"net/http"
 	"os"
-	"path/filepath"
+	"os/signal"
 	"strings"
-	"time"
 
 	"github.com/xlsft/zinc/internal/audit"
-	"github.com/xlsft/zinc/internal/storage"
 )
-
-// Pin both the package version and the content. Never evaluate an unchecked cache entry.
-func auditScript(module, digest string) (string, error) {
-	dir, err := storage.Dir()
-	if err != nil {
-		return "", err
-	}
-	file := filepath.Join(dir, digest+".js")
-	data, err := os.ReadFile(file)
-	matches := func(b []byte) bool { return fmt.Sprintf("%x", sha256.Sum256(b)) == digest }
-	if err == nil && matches(data) {
-		return string(data), nil
-	}
-	res, err := (&http.Client{Timeout: 45 * time.Second}).Get("https://cdn.jsdelivr.net/npm/" + module)
-	if err != nil {
-		return "", err
-	}
-	defer res.Body.Close()
-	data, err = io.ReadAll(io.LimitReader(res.Body, 4<<20))
-	if err != nil {
-		return "", err
-	}
-	if res.StatusCode != 200 || !matches(data) {
-		return "", fmt.Errorf("failed to verify %s (HTTP %d)", module, res.StatusCode)
-	}
-	if err = storage.WriteAtomic(file, data); err != nil {
-		return "", err
-	}
-	return string(data), nil
-}
-
-func axeSource() (string, error) {
-	return auditScript("axe-core@4.14.1/axe.min.js", "29348999450cdf2849a8e70b7912fc2da85a849da39c0d0d5394f51d4a9ed95c")
-}
-
-type finding struct {
-	ID      string `json:"id"`
-	Impact  string `json:"impact"`
-	Help    string `json:"help"`
-	HelpURL string `json:"helpUrl"`
-	Nodes   []struct {
-		Target  []any  `json:"target"`
-		Failure string `json:"failureSummary"`
-	} `json:"nodes"`
-}
-
-type accessibility struct {
-	URL        string    `json:"url"`
-	Violations []finding `json:"violations"`
-	Incomplete []finding `json:"incomplete"`
-	Passed     int       `json:"passed"`
-}
-
-func scanAxe(p *audit.Page, src, selector string) (accessibility, error) {
-	var a accessibility
-	err := p.Eval(`(async()=>{`+src+"\n"+`
- const el=`+audit.JSString(selector)+`;
- const root=el?document.querySelector(el):document;
- if(!root)throw new Error("No matching element");
- const r=await window.axe.run(root);
- return {url:r.url, violations:r.violations, incomplete:r.incomplete, passed:r.passes.length}
- })()`, &a)
-	return a, err
-}
 
 var severity = map[string]int{"minor": 1, "moderate": 2, "serious": 3, "critical": 4}
 
-func (a accessibility) fails(threshold string) bool {
+func fails(a audit.Accessibility, threshold string) bool {
 	for _, v := range a.Violations {
 		if threshold != "" && severity[v.Impact] >= severity[threshold] {
 			return true
@@ -90,7 +21,7 @@ func (a accessibility) fails(threshold string) bool {
 	return false
 }
 
-func (a accessibility) print() {
+func printAccessibility(a audit.Accessibility) {
 	fmt.Printf("Accessibility  %d rules passed · %d violated · %d need review\n", a.Passed, len(a.Violations), len(a.Incomplete))
 	for _, v := range a.Violations {
 		fmt.Printf("\n[%s] %s · %s\n", safeText(v.Impact), safeText(v.ID), safeText(v.Help))
@@ -118,19 +49,9 @@ func a11yCLI(target string, args []string) (int, error) {
 	if *threshold != "" && severity[*threshold] == 0 {
 		return 1, fmt.Errorf("unknown impact %q", *threshold)
 	}
-	src, err := axeSource()
-	if err != nil {
-		return 1, err
-	}
-	var a accessibility
-	err = o.withBrowser(func(ctx context.Context, p *audit.Page) error {
-		if err := o.Load(ctx, p, target); err != nil {
-			return err
-		}
-		var e error
-		a, e = scanAxe(p, src, *scope)
-		return e
-	})
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	a, err := o.Accessibility(ctx, browsers(), target, *scope)
 	if err != nil {
 		return 1, err
 	}
@@ -139,9 +60,9 @@ func a11yCLI(target string, args []string) (int, error) {
 			return 1, err
 		}
 	} else {
-		a.print()
+		printAccessibility(a)
 	}
-	if a.fails(*threshold) {
+	if fails(a, *threshold) {
 		return 2, nil
 	}
 	return 0, nil
