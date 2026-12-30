@@ -1,4 +1,4 @@
-<img src="docs/assets/banner.svg" alt="@xlsft/zinc — Chrome, Chromium, Firefox, Edge and Safari · Go / macOS / Linux / Windows" width="100%">
+<img src="docs/assets/banner.svg" alt="Zinc. Test sites across multiple browser versions from the CLI." width="100%">
 
 [![Latest release](https://img.shields.io/github/v/release/xlsft/zinc?label=Zinc&color=2b7fff)](https://github.com/xlsft/zinc/releases/latest)
 [![CI](https://github.com/xlsft/zinc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xlsft/zinc/actions/workflows/ci.yml)
