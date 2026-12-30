@@ -14,7 +14,7 @@ import (
 
 func TestReportSanitizesPageContent(t *testing.T) {
 	r := Data{Metrics: audit.Metrics{URL: "<script>fake</script>"}, Desktop: preview{Data: "YWJj"}, Mobile: preview{Data: "YWJj"}}
-	r.Trace.Console = []audit.Message{{"error", "<script>fake</script>"}}
+	r.Trace.Console = []audit.Message{{Level: "error", Text: "<script>fake</script>"}}
 	html, err := Render(r)
 	if err != nil || bytes.Contains(html, []byte("<script>")) || !bytes.Contains(html, []byte("data:image/png;base64,YWJj")) {
 		t.Fatal("bad report escaping", err)
