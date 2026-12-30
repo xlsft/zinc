@@ -71,4 +71,4 @@ jobs:
           ZINC_TEST_AUDITS: "1"
           # Use Ubuntu's packaged browser and its sandbox profile.
           ZINC_TEST_SYSTEM_CHROME: ${{ runner.os == 'Linux' }}
-        run: go test -run '^(TestBrowserAudits|TestEmbeddedBrowser)$' -count=1 -v ./internal/cli ./internal/integration
+        run: go test -run '^(TestBrowserAudits|TestEmbeddedBrowser|TestEmbeddedCancellation)$' -count=1 -v ./internal/cli ./internal/integration

@@ -83,3 +83,37 @@ func TestEmbeddedBrowser(t *testing.T) {
 	}
 	t.Fatalf("expected an unlabeled button: %+v", result)
 }
+
+// Cancel after the server sees the request, while the driver is waiting for
+// navigation. This covers a live browser rather than a pre-cancelled context.
+func TestEmbeddedCancellation(t *testing.T) {
+	if os.Getenv("ZINC_TEST_AUDITS") != "1" {
+		t.Skip("requires a browser")
+	}
+	temp := t.TempDir()
+	for _, key := range []string{"TMPDIR", "TMP", "TEMP"} {
+		t.Setenv(key, temp)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		cancel()
+		select {
+		case <-r.Context().Done():
+		case <-time.After(5 * time.Second):
+		}
+	}))
+	defer server.Close()
+	opts := zinc.Options{Browser: "chrome@stable", Cached: true}
+	if os.Getenv("ZINC_TEST_SYSTEM_CHROME") == "true" {
+		opts.Browser = "chrome@system"
+		opts.Cached = false
+	}
+	if _, err := zinc.Check(ctx, server.URL, opts); !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected caller cancellation, got %v", err)
+	}
+	profiles, err := filepath.Glob(filepath.Join(temp, "zinc-audit-*"))
+	if err != nil || len(profiles) != 0 {
+		t.Fatalf("temporary profiles left after cancellation: %v %v", profiles, err)
+	}
+}
