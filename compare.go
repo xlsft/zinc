@@ -9,6 +9,8 @@ import (
 	_ "image/jpeg"
 	"image/png"
 	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -52,6 +54,38 @@ func diffImage(a, b image.Image) (*image.RGBA, int, error) {
 	return img, count, nil
 }
 
+// Compare file identity for existing inputs and resolve parent directories
+// for output paths that may not exist yet.
+func samePath(a, b string) bool {
+	if a == "" || b == "" {
+		return false
+	}
+	if x, err := os.Stat(a); err == nil {
+		if y, err := os.Stat(b); err == nil {
+			return os.SameFile(x, y)
+		}
+	}
+	resolve := func(path string) string {
+		dir, base := filepath.Split(path)
+		if dir == "" {
+			dir = "."
+		}
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			dir = real
+		}
+		abs, err := filepath.Abs(filepath.Join(dir, base))
+		if err != nil {
+			return filepath.Clean(path)
+		}
+		return abs
+	}
+	a, b = resolve(a), resolve(b)
+	if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
+}
+
 func compareCLI(first string, args []string) (int, error) {
 	var o options
 	f := flags("compare", &o)
@@ -69,8 +103,11 @@ func compareCLI(first string, args []string) (int, error) {
 		return 1, err
 	}
 	if *diff != "" {
-		if *diff == first || *diff == second {
+		if samePath(*diff, first) || samePath(*diff, second) {
 			return 1, errors.New("use a separate output image")
+		}
+		if samePath(o.output, first) || samePath(o.output, second) || samePath(o.output, *diff) {
+			return 1, errors.New("use a separate JSON output file")
 		}
 		a, err := readImage(first)
 		if err != nil {
