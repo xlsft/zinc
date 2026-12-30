@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"crypto/sha256"
@@ -36,14 +36,14 @@ func (l *fieldLookup) get(scope, value, device string) fieldResult {
 	}
 	result, err := fetchField(l.endpoint, l.key, scope, value, device)
 	if err != nil {
-		if !errors.Is(err, errNoField) {
+		if !errors.Is(err, ErrNoData) {
 			l.err = err
 		}
 		return fieldResult{}
 	}
 	if path != "" {
 		if err = os.MkdirAll(filepath.Dir(path), 0700); err == nil {
-			err = outputJSON(path, result)
+			err = storage.WriteJSON(path, result)
 		}
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "warning: cannot cache field data: %v\n", err)

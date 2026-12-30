@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"encoding/json"
@@ -10,7 +10,7 @@ import (
 	"strings"
 )
 
-func fieldProvider() (endpoint, key string) {
+func Provider() (endpoint, key string) {
 	key = strings.TrimSpace(os.Getenv("CRUX_API_KEY"))
 	if key == "" {
 		return pageSpeedEndpoint, ""
@@ -62,7 +62,7 @@ func fetchField(endpoint, key, scope, value, device string) (fieldResult, error)
 		result.Metrics[metric.name] = v
 	}
 	if len(result.Metrics) == 0 {
-		return fieldResult{}, errNoField
+		return fieldResult{}, ErrNoData
 	}
 	return result, nil
 }

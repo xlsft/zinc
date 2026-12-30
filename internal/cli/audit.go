@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -100,11 +99,10 @@ func flags(name string, o *options) *flag.FlagSet {
 }
 
 func outputJSON(path string, v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
+	data, err := storage.JSON(v)
 	if err != nil {
 		return err
 	}
-	data = append(data, '\n')
 	if path != "" {
 		return storage.WriteAtomic(path, data)
 	}

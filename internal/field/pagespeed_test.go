@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"errors"
@@ -18,11 +18,11 @@ const psiFixture = `{
 func TestPageSpeedProfiles(t *testing.T) {
 	testHome(t)
 	t.Setenv("CRUX_API_KEY", "  ")
-	if endpoint, key := fieldProvider(); endpoint != pageSpeedEndpoint || key != "" {
+	if endpoint, key := Provider(); endpoint != pageSpeedEndpoint || key != "" {
 		t.Fatal("expected public PSI")
 	}
 	t.Setenv("CRUX_API_KEY", "testing")
-	if endpoint, key := fieldProvider(); endpoint != cruxEndpoint || key != "testing" {
+	if endpoint, key := Provider(); endpoint != cruxEndpoint || key != "testing" {
 		t.Fatal("expected direct CrUX")
 	}
 	const target = "https://example.com/a?x=1&y=2"
@@ -41,7 +41,7 @@ func TestPageSpeedProfiles(t *testing.T) {
 		}
 	}))
 	defer s.Close()
-	f, err := collectField(s.URL, target+"#tab", "")
+	f, err := Collect(s.URL, target+"#tab", "")
 	if err != nil || len(f.Records) != 4 {
 		t.Fatal(err, f)
 	}
@@ -52,11 +52,11 @@ func TestPageSpeedProfiles(t *testing.T) {
 	if len(phone.Metrics) != 0 || *phoneOrigin.Metrics["LCP"].P75 != 2000 {
 		t.Fatal("origin incorrectly attributed", f)
 	}
-	v, err := fieldVitals(s.URL, target, "", false)
+	v, err := FetchVitals(s.URL, target, "", false)
 	if err != nil || v.Source != "PageSpeed Insights / CrUX p75" || *v.INP != 143 || *v.LCP != 1674 {
 		t.Fatal(v, err)
 	}
-	if _, err = fieldVitals(s.URL, target, "", true); !errors.Is(err, errNoField) {
+	if _, err = FetchVitals(s.URL, target, "", true); !errors.Is(err, ErrNoData) {
 		t.Fatal(err)
 	}
 }
@@ -78,14 +78,14 @@ func TestFieldQuotaAndMissingData(t *testing.T) {
 	}))
 	defer s.Close()
 	const target = "https://example.com"
-	if _, err := collectField(s.URL+"/empty", target, ""); !errors.Is(err, errNoField) {
+	if _, err := Collect(s.URL+"/empty", target, ""); !errors.Is(err, ErrNoData) {
 		t.Fatal(err)
 	}
-	if f, err := collectField(s.URL+"/partial", target, ""); !errors.Is(err, errFieldQuota) || len(f.Records) != 2 {
+	if f, err := Collect(s.URL+"/partial", target, ""); !errors.Is(err, ErrQuota) || len(f.Records) != 2 {
 		t.Fatal(f, err)
 	}
 	for _, key := range []string{"", "testing"} {
-		if _, err := collectField(s.URL, target, key); !errors.Is(err, errFieldQuota) {
+		if _, err := Collect(s.URL, target, key); !errors.Is(err, ErrQuota) {
 			t.Fatal(err)
 		}
 	}

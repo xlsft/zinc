@@ -2,6 +2,7 @@
 package storage
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -49,4 +50,21 @@ func WriteAtomic(path string, data []byte) error {
 		return closeErr
 	}
 	return os.Rename(f.Name(), path)
+}
+
+// JSON returns Zinc's indented, newline-terminated JSON representation.
+func JSON(v any) ([]byte, error) {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(b, '\n'), nil
+}
+
+func WriteJSON(path string, v any) error {
+	data, err := JSON(v)
+	if err != nil {
+		return err
+	}
+	return WriteAtomic(path, data)
 }

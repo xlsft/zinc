@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"encoding/json"
@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func TestReportCrUX(t *testing.T) {
@@ -29,7 +31,7 @@ func TestReportCrUX(t *testing.T) {
 		fmt.Fprint(w, `{"record":{"collectionPeriod":{"firstDate":{"year":2026,"month":3,"day":1},"lastDate":{"year":2026,"month":3,"day":28}},"metrics":{"largest_contentful_paint":{"percentiles":{"p75":2500},"histogram":[{"density":0.8},{"density":0.2},{"density":0}]},"cumulative_layout_shift":{"percentiles":{"p75":"0.10"}}}}}`)
 	}))
 	defer s.Close()
-	f, err := collectField(s.URL, "https://example.com/a#x", "test")
+	f, err := Collect(s.URL, "https://example.com/a#x", "test")
 	if err != nil || len(f.Records) != 4 {
 		t.Fatal(f, err)
 	}
@@ -43,13 +45,13 @@ func TestReportCrUX(t *testing.T) {
 		t.Fatal(row)
 	}
 	path := filepath.Join(t.TempDir(), "field.json")
-	if err := outputJSON(path, f); err != nil {
+	if err := storage.WriteJSON(path, f); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := readField(path, "https://example.com/b"); err == nil {
+	if _, err := Read(path, "https://example.com/b"); err == nil {
 		t.Fatal("accepted data for different URL")
 	}
-	if _, err := readField(path, "https://example.com/a"); err != nil {
+	if _, err := Read(path, "https://example.com/a"); err != nil {
 		t.Fatal(err)
 	}
 }

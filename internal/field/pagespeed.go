@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"encoding/json"
@@ -12,7 +12,7 @@ import (
 
 const pageSpeedEndpoint = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed"
 
-var errFieldQuota = errors.New("field data quota exhausted at Google (HTTP 429)")
+var ErrQuota = errors.New("field data quota exhausted at Google (HTTP 429)")
 
 // A single PSI request can return both page and origin data for one device.
 type fieldResult struct {
@@ -72,7 +72,7 @@ func queryPageSpeed(endpoint, target, device string) (fieldResult, error) {
 	}
 	defer res.Body.Close()
 	if res.StatusCode == http.StatusTooManyRequests {
-		return result, errFieldQuota
+		return result, ErrQuota
 	}
 	if res.StatusCode != http.StatusOK {
 		return result, fmt.Errorf("PageSpeed Insights returned HTTP %d", res.StatusCode)
@@ -90,7 +90,7 @@ func queryPageSpeed(endpoint, target, device string) (fieldResult, error) {
 		result.Metrics = page.values()
 	}
 	if len(result.Metrics)+len(result.Origin) == 0 {
-		return result, errNoField
+		return result, ErrNoData
 	}
 	return result, nil
 }

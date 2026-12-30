@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"fmt"
@@ -16,7 +16,7 @@ func TestFieldVitals(t *testing.T) {
 		fmt.Fprint(w, `{"record":{"metrics":{"largest_contentful_paint":{"percentiles":{"p75":1030}},"cumulative_layout_shift":{"percentiles":{"p75":"0.08"}}}}}`)
 	}))
 	defer s.Close()
-	v, err := fieldVitals(s.URL, "https://example.com", "testing", true)
+	v, err := FetchVitals(s.URL, "https://example.com", "testing", true)
 	if err != nil || v.INP != nil || v.CLS == nil || *v.CLS != 0.08 || v.LCP == nil || *v.LCP != 1030 || v.Device != "PHONE" {
 		t.Fatal(v, err)
 	}

@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"bytes"
@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/xlsft/zinc/internal/browser"
 )
 
 func TestSharedFieldCache(t *testing.T) {
@@ -28,7 +30,7 @@ func TestSharedFieldCache(t *testing.T) {
 	const target = "https://example.com/a?x=private"
 	get := func(key string, mobile bool, want float64, count int32) {
 		t.Helper()
-		v, err := fieldVitals(s.URL, target+"#anchor", key, mobile)
+		v, err := FetchVitals(s.URL, target+"#anchor", key, mobile)
 		if err != nil || v.LCP == nil || *v.LCP != want || calls.Load() != count {
 			t.Fatalf("got %+v %v hits=%d, want %d", v, err, calls.Load(), count)
 		}
@@ -54,14 +56,14 @@ func TestSharedFieldCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	get("", false, 1674, 3)
-	report, err := collectField(s.URL, target, "")
+	report, err := Collect(s.URL, target, "")
 	if err != nil || len(report.Records) != 4 || len(report.Records[2].Metrics) == 0 || calls.Load() != 4 {
 		t.Fatal(report, err, calls.Load())
 	}
 	get("", true, 1674, 4)
 	get("private-key", true, 2000, 5)
 	get("private-key", true, 2000, 5)
-	if _, err = collectField(s.URL, target, "private-key"); err != nil || calls.Load() != 8 {
+	if _, err = Collect(s.URL, target, "private-key"); err != nil || calls.Load() != 8 {
 		t.Fatal(err, calls.Load())
 	}
 	get("private-key", false, 2000, 8)
@@ -72,7 +74,7 @@ func TestSharedFieldCache(t *testing.T) {
 			t.Fatal("unsafe cache", err)
 		}
 	}
-	if err = cmdCachePrune(); err != nil {
+	if err = browser.Prune(nil); err != nil {
 		t.Fatal(err)
 	}
 	get("", false, 1674, 9)
@@ -91,16 +93,24 @@ func TestQuotaDoesNotPoisonCache(t *testing.T) {
 	}))
 	defer s.Close()
 	const target = "https://example.com/"
-	if _, err := fieldVitals(s.URL, target, "", true); err != nil {
+	if _, err := FetchVitals(s.URL, target, "", true); err != nil {
 		t.Fatal(err)
 	}
 	for i := 0; i < 2; i++ {
-		f, err := collectField(s.URL, target, "")
-		if !errors.Is(err, errFieldQuota) || len(f.Records) != 2 || f.Records[0].Device != "PHONE" {
+		f, err := Collect(s.URL, target, "")
+		if !errors.Is(err, ErrQuota) || len(f.Records) != 2 || f.Records[0].Device != "PHONE" {
 			t.Fatal(f, err)
 		}
 	}
 	if calls.Load() != 3 {
 		t.Fatal(calls.Load())
 	}
+}
+
+func testHome(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
+	return dir
 }

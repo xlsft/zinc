@@ -20,11 +20,13 @@ import (
 	"golang.org/x/image/draw"
 
 	"github.com/xlsft/zinc/internal/audit"
+	"github.com/xlsft/zinc/internal/field"
 	assets "github.com/xlsft/zinc/internal/report"
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 type report struct {
-	Field                fieldSnapshot
+	Field                field.Snapshot
 	Metrics              audit.Metrics
 	Audit                audit.Accessibility
 	Trace                audit.Trace
@@ -100,7 +102,7 @@ func reportCLI(target string, args []string) (int, error) {
 	f := flags("report", &o)
 	open := f.Bool("open", false, "Open the HTML report")
 	lh := f.Bool("lighthouse", false, "Run Lighthouse on desktop and mobile")
-	field := f.Bool("field", false, "Request real-user metrics for this URL")
+	includeField := f.Bool("field", false, "Request real-user metrics for this URL")
 	fieldFile := f.String("field-file", "", "Use a saved field.json instead of --field")
 	runs := f.Int("runs", 1, "Odd run count per device, 1 to 15")
 	if target == "" {
@@ -149,25 +151,25 @@ func reportCLI(target string, args []string) (int, error) {
 		return 1, err
 	}
 	var r report
-	if *field && *fieldFile != "" {
+	if *includeField && *fieldFile != "" {
 		return 1, errors.New("choose --field or --field-file")
 	}
-	if *field || *fieldFile != "" {
-		if *field {
-			endpoint, key := fieldProvider()
-			r.Field, err = collectField(endpoint, target, key)
-			if err != nil && (key == "" || errors.Is(err, errFieldQuota) || errors.Is(err, errNoField)) {
+	if *includeField || *fieldFile != "" {
+		if *includeField {
+			endpoint, key := field.Provider()
+			r.Field, err = field.Collect(endpoint, target, key)
+			if err != nil && (key == "" || errors.Is(err, field.ErrQuota) || errors.Is(err, field.ErrNoData)) {
 				fmt.Fprintf(os.Stderr, "warning: %v. Continuing with available measurements.\n", err)
 				err = nil
 			}
 		} else {
-			r.Field, err = readField(*fieldFile, target)
+			r.Field, err = field.Read(*fieldFile, target)
 		}
 		if err != nil {
 			return 1, err
 		}
 		if len(r.Field.Records) > 0 {
-			if err = outputJSON(filepath.Join(tmp, "field.json"), r.Field); err != nil {
+			if err = storage.WriteJSON(filepath.Join(tmp, "field.json"), r.Field); err != nil {
 				return 1, err
 			}
 		}

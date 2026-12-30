@@ -1,4 +1,4 @@
-package cli
+package field
 
 import (
 	"encoding/json"
@@ -21,28 +21,31 @@ type distribution struct {
 	P75    *float64  `json:"p75"`
 	Shares []float64 `json:"shares,omitempty"`
 }
-type fieldRecord struct {
+type Record struct {
 	Scope   string                  `json:"scope"`
 	Device  string                  `json:"device"`
 	Period  string                  `json:"period"`
 	Metrics map[string]distribution `json:"metrics"`
 }
-type fieldSnapshot struct {
-	URL     string        `json:"url"`
-	Source  string        `json:"source"`
-	Records []fieldRecord `json:"records"`
+type Snapshot struct {
+	URL     string   `json:"url"`
+	Source  string   `json:"source"`
+	Records []Record `json:"records"`
 }
 type fieldRow struct{ Metric, Value, Good, Improve, Poor string }
 
-func (f fieldRecord) Rows() []fieldRow {
+func (f Record) Rows() []fieldRow {
 	rows := make([]fieldRow, 0, len(fieldMetrics))
 	for _, metric := range fieldMetrics {
 		m := f.Metrics[metric.name]
-		unit := "ms"
-		if metric.name == "CLS" {
-			unit = ""
+		value := "n/a"
+		if m.P75 != nil {
+			value = fmt.Sprintf("%.0f ms", *m.P75)
+			if metric.name == "CLS" {
+				value = fmt.Sprintf("%.3f", *m.P75)
+			}
 		}
-		row := fieldRow{metric.name, display(m.P75, unit), "—", "—", "—"}
+		row := fieldRow{metric.name, value, "—", "—", "—"}
 		if len(m.Shares) == 3 {
 			pct := func(v float64) string { return fmt.Sprintf("%.1f%%", 100*v) }
 			row.Good, row.Improve, row.Poor = pct(m.Shares[0]), pct(m.Shares[1]), pct(m.Shares[2])
@@ -53,7 +56,7 @@ func (f fieldRecord) Rows() []fieldRow {
 }
 
 // PSI can assess a page without INP only if LCP and CLS are both available.
-func (f fieldRecord) Assessment() string {
+func (f Record) Assessment() string {
 	lcp, cls, inp := f.Metrics["LCP"].P75, f.Metrics["CLS"].P75, f.Metrics["INP"].P75
 	if lcp == nil || cls == nil {
 		return "Insufficient data"
@@ -72,24 +75,24 @@ type collectionDate struct{ Year, Month, Day int }
 
 func (d collectionDate) String() string { return fmt.Sprintf("%04d-%02d-%02d", d.Year, d.Month, d.Day) }
 
-func collectField(endpoint, target, key string) (fieldSnapshot, error) {
+func Collect(endpoint, target, key string) (Snapshot, error) {
 	u, err := fieldURL(target)
 	if err != nil {
-		return fieldSnapshot{}, err
+		return Snapshot{}, err
 	}
 	source := "Google CrUX API"
 	if key == "" {
 		source = "PageSpeed Insights / CrUX"
 	}
-	out := fieldSnapshot{URL: u.String(), Source: source}
-	var origins []fieldRecord
+	out := Snapshot{URL: u.String(), Source: source}
+	var origins []Record
 	lookup := fieldLookup{endpoint: endpoint, key: key}
 	for _, device := range []string{"DESKTOP", "PHONE"} {
 		page := lookup.get("url", out.URL, device)
 		if len(page.Metrics) > 0 || lookup.err == nil {
-			out.Records = append(out.Records, fieldRecord{Scope: "url", Device: device, Period: page.periodLabel(), Metrics: page.Metrics})
+			out.Records = append(out.Records, Record{Scope: "url", Device: device, Period: page.periodLabel(), Metrics: page.Metrics})
 		}
-		origin := fieldRecord{Scope: "origin", Device: device, Metrics: page.Origin}
+		origin := Record{Scope: "origin", Device: device, Metrics: page.Origin}
 		if key != "" {
 			data := lookup.get("origin", u.Scheme+"://"+u.Host, device)
 			origin.Metrics = data.Metrics
@@ -106,13 +109,13 @@ func collectField(endpoint, target, key string) (fieldSnapshot, error) {
 		}
 	}
 	if lookup.err != nil {
-		return fieldSnapshot{}, lookup.err
+		return Snapshot{}, lookup.err
 	}
-	return fieldSnapshot{}, errNoField
+	return Snapshot{}, ErrNoData
 }
 
-func readField(path, target string) (fieldSnapshot, error) {
-	var f fieldSnapshot
+func Read(path, target string) (Snapshot, error) {
+	var f Snapshot
 	file, err := os.Open(path)
 	if err != nil {
 		return f, err
