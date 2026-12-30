@@ -34,7 +34,7 @@ zinc run firefox@stable https://example.com
 
 Zinc reuses downloaded builds. Each browser version has its own profile for `zinc run`. Page diagnostics use temporary profiles.
 
-[Page diagnostics](#page-diagnostics) · [Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Build from source](#build-from-source)
+[Page diagnostics](#page-diagnostics) · [Commands](#usage) · [Choose a version](#choose-a-version) · [Use an installed browser](#installed-browsers) · [Run offline](#run-offline) · [Embed in Go](#embed-zinc-in-go) · [Build from source](#build-from-source)
 
 ## Installation
 
@@ -239,6 +239,52 @@ To run two instances of the same build in parallel, give each a different profil
 `zinc cache list` shows the downloaded builds in `~/.zinc/cache/`. Run `zinc cache prune` to remove **all downloaded builds, saved channel selections and cached field measurements**. Your profiles and system browsers stay in place.
 
 If Zinc reports `cache in use`, wait for downloads to finish and close browsers launched from the cache. Ctrl+C forwards the interrupt on Unix and stops the browser process on Windows.
+
+## Embed Zinc in Go
+
+Import `github.com/xlsft/zinc` from a Go 1.22+ application. The library starts the browser directly and returns typed results or image bytes. It shares the CLI browser cache in `~/.zinc`. You can use the library without installing the Zinc executable.
+
+For the source version on the default branch, run `go get github.com/xlsft/zinc@main`. Commit the resolved version in your application's `go.mod` and `go.sum`.
+
+```go
+package main
+
+import (
+	"context"
+	"fmt"
+	"log"
+	"time"
+
+	"github.com/xlsft/zinc"
+)
+
+func main() {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	m, err := zinc.Check(ctx, "https://example.com", zinc.Options{
+		Browser: "chrome@stable",
+		Wait:    "h1",
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("%s: %d requests, %d bytes\n", m.URL, m.Requests, m.Bytes)
+}
+```
+
+| Call | Result |
+| --- | --- |
+| `zinc.List(ctx, "firefox@140")` | Matching browser versions |
+| `zinc.Install(ctx, "firefox@esr")` | Browser name, exact version and executable path |
+| `zinc.Cached()` | Targets available in the local browser cache |
+| `zinc.Check(ctx, url, opts)` | Page timings, transfer sizes, request and error counts |
+| `zinc.Screenshot(ctx, url, zinc.ScreenshotOptions{Options: opts, Full: true})` | Encoded image bytes, PNG by default |
+| `zinc.Accessibility(ctx, url, opts, "main")` | axe-core findings for one selector. Pass `""` for the whole document. |
+
+Each page call opens a fresh browser profile. Zero-value `zinc.Options{}` selects Chrome Stable, a 1440 × 900 viewport, a 300 ms settling delay and a one-minute session timeout. Use a context deadline to include download time. To use an installed Chrome, set `Browser: "chrome@system"`. To require a previously downloaded build, use `Cached: true` with a managed target. Accessibility checks download a verified copy of axe-core on first use.
+
+The [Go API](zinc.go) returns errors to the caller. CLI-specific features such as exit codes for budgets, clipboard output, Lighthouse and HTML reports remain available through the [commands](docs/audits.md).
 
 ## Development
 
