@@ -287,6 +287,8 @@ The [Go API](zinc.go) returns errors to the caller. CLI-specific features such a
 
 ## Development
 
+See [Architecture](docs/architecture.md) for package boundaries, browser lifetimes and integration tests.
+
 ### Build from source
 
 Use Go 1.22 or later and Git. From the repository root, `go build ./cmd/zinc` creates `zinc` on macOS and Linux or `zinc.exe` on Windows.
