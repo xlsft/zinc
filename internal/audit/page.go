@@ -70,7 +70,7 @@ type Page struct {
 }
 
 func (o Options) WithBrowser(parent context.Context, manager browser.Manager, visible bool, fn func(context.Context, *Page) error) error {
-	return manager.WithBuild(parent, o.Browser, o.Cached, func(build browser.Build) error {
+	return manager.WithBuild(parent, o.Browser, o.Cached, func(build browser.Build) (result error) {
 		ctx, cancel := context.WithTimeout(parent, o.Timeout)
 		defer cancel()
 		session, err := driver.Start(ctx, build.Path, build.Name == "firefox", visible)
@@ -80,7 +80,11 @@ func (o Options) WithBrowser(parent context.Context, manager browser.Manager, vi
 			}
 			return err
 		}
-		defer session.Close()
+		defer func() {
+			if closeErr := session.Close(); closeErr != nil {
+				result = errors.Join(result, closeErr)
+			}
+		}()
 		p := &Page{Session: session, Target: o.Browser, Version: build.Version}
 		err = fn(ctx, p)
 		if ctx.Err() != nil {

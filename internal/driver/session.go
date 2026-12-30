@@ -23,7 +23,7 @@ type Session struct {
 	Port              string
 	OnEvent           func(string, json.RawMessage)
 	conn              *websocket.Conn
-	cancel            func() bool
+	stopInterrupt     func()
 	cmd               *exec.Cmd
 	done              chan struct{}
 	dir, session, tab string
@@ -72,7 +72,7 @@ func Start(ctx context.Context, binary string, firefox, visible bool) (*Session,
 	}
 	s.conn = conn
 	conn.SetReadLimit(128 << 20)
-	s.cancel = context.AfterFunc(ctx, func() { conn.Close() })
+	s.stopInterrupt = interruptOnCancel(ctx, conn)
 	if err = s.attach(); err != nil {
 		return nil, err
 	}
@@ -111,9 +111,24 @@ func (s *Session) endpoint(ctx context.Context) (string, error) {
 	}
 }
 
-func (s *Session) Close() {
+// Interrupt blocked I/O without discarding the socket needed to request
+// graceful shutdown. Wait for an in-flight callback before resetting deadlines.
+func interruptOnCancel(ctx context.Context, conn *websocket.Conn) func() {
+	done := make(chan struct{})
+	stop := context.AfterFunc(ctx, func() {
+		_ = conn.UnderlyingConn().SetDeadline(time.Now())
+		close(done)
+	})
+	return func() {
+		if !stop() {
+			<-done
+		}
+	}
+}
+
+func (s *Session) Close() error {
 	if s.conn != nil {
-		s.cancel()
+		s.stopInterrupt()
 		_ = s.conn.SetWriteDeadline(time.Now().Add(time.Second))
 		method := "Browser.close"
 		if s.Firefox {
@@ -130,7 +145,17 @@ func (s *Session) Close() {
 			<-s.done
 		}
 	}
-	os.RemoveAll(s.dir)
+	// A browser child may still be releasing files as the parent exits.
+	for delay := 10 * time.Millisecond; ; delay *= 2 {
+		err := os.RemoveAll(s.dir)
+		if err == nil {
+			return nil
+		}
+		if delay > 250*time.Millisecond {
+			return fmt.Errorf("remove browser profile: %w", err)
+		}
+		time.Sleep(delay)
+	}
 }
 
 // Calls are serialized. Deliver notifications while waiting for each response.

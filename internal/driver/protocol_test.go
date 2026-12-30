@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -135,5 +136,29 @@ func TestFirefoxFailureCarriesCommandAndMessage(t *testing.T) {
 	err := s.Viewport(640, 480, false, false)
 	if err == nil || !strings.Contains(err.Error(), "browsingContext.setViewport") || !strings.Contains(err.Error(), "tab closed") {
 		t.Fatalf("missing context: %v", err)
+	}
+}
+
+func TestCancellationStillSendsBrowserClose(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := protocol(t, false, func(c *websocket.Conn) {
+		var request struct{ Method string }
+		if err := c.ReadJSON(&request); err != nil {
+			t.Error(err)
+			return
+		}
+		cancel()
+		if err := c.ReadJSON(&request); err != nil || request.Method != "Browser.close" {
+			t.Errorf("shutdown command %q, error %v", request.Method, err)
+		}
+	})
+	s.dir = t.TempDir()
+	s.stopInterrupt = interruptOnCancel(ctx, s.conn)
+	if err := s.Call("Page.navigate", nil, nil); err == nil {
+		t.Fatal("navigation was not interrupted")
+	}
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
 	}
 }
