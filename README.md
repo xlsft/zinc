@@ -264,7 +264,6 @@ func main() {
 
 	m, err := zinc.Check(ctx, "https://example.com", zinc.Options{
 		Browser: "chrome@stable",
-		Wait:    "h1",
 	})
 	if err != nil {
 		log.Fatal(err)

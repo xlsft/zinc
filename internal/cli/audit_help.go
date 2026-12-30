@@ -31,7 +31,7 @@ func (h *helpPage) auditIntro(name string) {
 	case "snap", "screenshot":
 		examples("Save a screenshot of the viewport, the full page or one element.",
 			"example.com --full -o home.png",
-			"example.com --selector h1 --clipboard",
+			"example.com --selector body --clipboard",
 			"example.com --sizes 390x844,1440x900 -o shots")
 	case "vitals":
 		examples("Measure LCP, CLS and INP locally or with real-user data.",
