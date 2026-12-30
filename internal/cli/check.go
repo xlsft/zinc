@@ -3,19 +3,18 @@ package cli
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/signal"
 
 	"github.com/xlsft/zinc/internal/audit"
 )
 
 func (o options) check(target string) (audit.Metrics, error) {
-	var m audit.Metrics
-	err := o.withBrowser(func(ctx context.Context, p *audit.Page) error {
-		var e error
-		m, _, e = o.Measure(ctx, p, target)
-		return e
-	})
-	return m, err
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	return o.Options.Check(ctx, browsers(), target)
 }
+
 func display(v *float64, unit string) string {
 	if v == nil {
 		return "n/a"

@@ -5,6 +5,8 @@ import (
 	_ "embed"
 	"fmt"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/browser"
 )
 
 //go:embed metrics.js
@@ -83,4 +85,13 @@ func (o Options) Measure(ctx context.Context, p *Page, target string) (Metrics, 
 		}
 	}
 	return m, t, nil
+}
+func (o Options) Check(ctx context.Context, manager browser.Manager, target string) (Metrics, error) {
+	var m Metrics
+	err := o.WithBrowser(ctx, manager, false, func(ctx context.Context, p *Page) error {
+		var e error
+		m, _, e = o.Measure(ctx, p, target)
+		return e
+	})
+	return m, err
 }

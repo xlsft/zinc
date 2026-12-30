@@ -18,6 +18,7 @@ import (
 
 type options struct {
 	audit.Options
+	delayMS       int
 	output        string
 	json, visible bool
 }
@@ -30,7 +31,7 @@ func (o *options) flags(f *flag.FlagSet) {
 	f.IntVar(&o.Width, "width", 0, "Viewport width")
 	f.IntVar(&o.Height, "height", 0, "Viewport height")
 	f.StringVar(&o.Wait, "wait", "", "Wait for a matching element")
-	f.IntVar(&o.DelayMS, "delay", 300, "Pause before measuring")
+	f.IntVar(&o.delayMS, "delay", 300, "Pause before measuring")
 	f.DurationVar(&o.Timeout, "timeout", 60*time.Second, "Time limit per page")
 	f.BoolVar(&o.json, "json", false, "Print JSON to stdout")
 	f.StringVar(&o.output, "o", "", "Write JSON to a file")
@@ -43,6 +44,10 @@ func (o *options) parse(f *flag.FlagSet, args []string) error {
 	if f.NArg() != 0 {
 		return fmt.Errorf("unexpected argument %q", f.Arg(0))
 	}
+	if o.delayMS < 0 || o.delayMS > 600000 {
+		return fmt.Errorf("invalid viewport, timeout or delay")
+	}
+	o.Delay = time.Duration(o.delayMS) * time.Millisecond
 	return o.Normalize()
 }
 

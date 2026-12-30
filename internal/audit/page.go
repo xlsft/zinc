@@ -17,7 +17,7 @@ import (
 type Options struct {
 	Browser              string
 	Width, Height        int
-	DelayMS              int
+	Delay                time.Duration
 	Timeout              time.Duration
 	Wait                 string
 	Mobile, Dark, Cached bool
@@ -34,7 +34,7 @@ func (o *Options) Normalize() error {
 	if o.Height == 0 {
 		o.Height = h
 	}
-	if !ValidSize(o.Width, o.Height) || o.Timeout <= 0 || o.DelayMS < 0 || o.DelayMS > 600000 {
+	if !ValidSize(o.Width, o.Height) || o.Timeout <= 0 || o.Delay < 0 || o.Delay > 10*time.Minute {
 		return errors.New("invalid viewport, timeout or delay")
 	}
 	return nil
@@ -110,7 +110,7 @@ func (o Options) Load(ctx context.Context, p *Page, target string) error {
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
-	case <-time.After(time.Duration(o.DelayMS) * time.Millisecond):
+	case <-time.After(o.Delay):
 		return nil
 	}
 }

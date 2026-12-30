@@ -1,8 +1,10 @@
 package audit
 
 import (
+	"context"
 	"errors"
 
+	"github.com/xlsft/zinc/internal/browser"
 	"github.com/xlsft/zinc/internal/driver"
 )
 
@@ -32,4 +34,34 @@ func (s Capture) Screenshot(p *Page) ([]byte, error) {
 		}
 	}
 	return p.Screenshot(s.Format, s.Full, clip)
+}
+
+func (s *Capture) Normalize() error {
+	if s.Format == "" {
+		s.Format = "png"
+	}
+	if s.Format == "jpg" {
+		s.Format = "jpeg"
+	}
+	if s.Format != "jpeg" && s.Format != "webp" && s.Format != "png" {
+		return errors.New("expected png, jpeg or webp")
+	}
+	if s.Selector != "" && s.Full {
+		return errors.New("choose --full or --selector")
+	}
+
+	return nil
+}
+
+func (o Options) Screenshot(ctx context.Context, manager browser.Manager, target string, shot Capture) ([]byte, error) {
+	var data []byte
+	err := o.WithBrowser(ctx, manager, false, func(ctx context.Context, p *Page) error {
+		if err := o.Load(ctx, p, target); err != nil {
+			return err
+		}
+		var err error
+		data, err = shot.Screenshot(p)
+		return err
+	})
+	return data, err
 }

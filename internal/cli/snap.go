@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
 	"strconv"
@@ -81,20 +82,11 @@ func snapCLI(target string, args []string) (int, error) {
 	if s.Format == "" && !matrix {
 		s.Format = strings.ToLower(strings.TrimPrefix(filepath.Ext(o.output), "."))
 	}
-	if s.Format == "" {
-		s.Format = "png"
-	}
-	if s.Format == "jpg" {
-		s.Format = "jpeg"
-	}
-	if s.Format != "jpeg" && s.Format != "webp" && s.Format != "png" {
-		return 1, errors.New("expected png, jpeg or webp")
+	if err := s.Normalize(); err != nil {
+		return 1, err
 	}
 	if clipboard && (matrix || s.Format != "png") {
 		return 1, errors.New("--clipboard requires one PNG")
-	}
-	if s.Selector != "" && s.Full {
-		return 1, errors.New("choose --full or --selector")
 	}
 	if matrix {
 		if o.output == "" {
@@ -122,27 +114,20 @@ func snapCLI(target string, args []string) (int, error) {
 			if matrix {
 				path = filepath.Join(path, b+"-"+size+"."+s.Format)
 			}
-			err = o.withBrowser(func(ctx context.Context, p *audit.Page) error {
-				if err := o.Load(ctx, p, target); err != nil {
-					return err
-				}
-				data, err := s.Screenshot(p)
-				if err != nil {
-					return err
-				}
-				if path != "" {
-					if err = storage.WriteAtomic(path, data); err != nil {
-						return err
-					}
-					paths = append(paths, path)
-				}
-				if clipboard {
-					return copyPNG(data)
-				}
-				return nil
-			})
+			data, err := o.screenshot(target, s)
 			if err != nil {
 				return 1, err
+			}
+			if path != "" {
+				if err = storage.WriteAtomic(path, data); err != nil {
+					return 1, err
+				}
+				paths = append(paths, path)
+			}
+			if clipboard {
+				if err := copyPNG(data); err != nil {
+					return 1, err
+				}
 			}
 		}
 	}
@@ -153,4 +138,10 @@ func snapCLI(target string, args []string) (int, error) {
 		fmt.Println(path)
 	}
 	return 0, nil
+}
+
+func (o options) screenshot(target string, shot audit.Capture) ([]byte, error) {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	return o.Options.Screenshot(ctx, browsers(), target, shot)
 }
