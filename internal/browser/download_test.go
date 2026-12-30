@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"net/url"
 	"path/filepath"
 	"testing"
@@ -17,7 +18,7 @@ func TestCatalogCache(t *testing.T) {
 		if err := storage.WriteAtomic(filepath.Join(path, "index.json"), []byte(`"`+value+`"`)); err != nil {
 			t.Fatal(err)
 		}
-		if got, err := catalog[string]("index.json", "invalid"); err != nil || got != value {
+		if got, err := catalog[string](context.Background(), Manager{}, "index.json", "invalid"); err != nil || got != value {
 			t.Fatalf("catalog = %q, %v", got, err)
 		}
 	}

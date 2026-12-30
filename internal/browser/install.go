@@ -1,11 +1,13 @@
-package cli
+package browser
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"github.com/gofrs/flock"
 
@@ -25,7 +27,7 @@ func lockFile(name string) (*flock.Flock, error) {
 }
 
 // Runs and installs hold a shared lock. Prune must never remove their files.
-func cacheLock(prune bool) (*flock.Flock, error) {
+func cacheLock(ctx context.Context, prune bool) (*flock.Flock, error) {
 	l, err := lockFile("cache")
 	if err != nil {
 		return nil, err
@@ -38,18 +40,18 @@ func cacheLock(prune bool) (*flock.Flock, error) {
 		if !ok {
 			return nil, fmt.Errorf("cache in use, close running browsers and retry")
 		}
-	} else if err := l.RLock(); err != nil {
+	} else if _, err := l.TryRLockContext(ctx, 50*time.Millisecond); err != nil {
 		return nil, err
 	}
 	return l, nil
 }
 
-func publish(key, dir string, paths []string, prepare func(tmp, dest string) error) error {
+func publish(ctx context.Context, key, dir string, paths []string, prepare func(tmp, dest string) error) error {
 	lock, err := lockFile(key)
 	if err != nil {
 		return err
 	}
-	if err := lock.Lock(); err != nil {
+	if _, err := lock.TryLockContext(ctx, 50*time.Millisecond); err != nil {
 		return err
 	}
 	defer lock.Close()
@@ -89,7 +91,7 @@ func publish(key, dir string, paths []string, prepare func(tmp, dest string) err
 		}
 		return err
 	}
-	fmt.Fprintln(os.Stderr, "Installed in", dir)
+
 	return nil
 }
 

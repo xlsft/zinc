@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -30,7 +31,7 @@ func trustedSource(u *url.URL) bool {
 	return false
 }
 
-func fetch(source string, timeout time.Duration, limit int64) (io.ReadCloser, error) {
+func fetch(ctx context.Context, source string, timeout time.Duration, limit int64) (io.ReadCloser, error) {
 	u, err := url.Parse(source)
 	if err != nil || !trustedSource(u) {
 		return nil, fmt.Errorf("unsupported download source %q", source)
@@ -41,7 +42,11 @@ func fetch(source string, timeout time.Duration, limit int64) (io.ReadCloser, er
 		}
 		return nil
 	}}
-	resp, err := client.Get(source)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, source, nil)
+	if err != nil {
+		return nil, err
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -56,8 +61,8 @@ func fetch(source string, timeout time.Duration, limit int64) (io.ReadCloser, er
 	return resp.Body, nil
 }
 
-func fetchIndex(source string) ([]byte, error) {
-	body, err := fetch(source, time.Minute, maxIndex)
+func fetchIndex(ctx context.Context, source string) ([]byte, error) {
+	body, err := fetch(ctx, source, time.Minute, maxIndex)
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +74,7 @@ func fetchIndex(source string) ([]byte, error) {
 	return data, err
 }
 
-func catalog[T any](name, source string) (T, error) {
+func catalog[T any](ctx context.Context, m Manager, name, source string) (T, error) {
 	var data T
 	dir, err := storage.Dir()
 	if err != nil {
@@ -82,7 +87,7 @@ func catalog[T any](name, source string) (T, error) {
 			return cached, nil
 		}
 	}
-	raw, err := fetchIndex(source)
+	raw, err := fetchIndex(ctx, source)
 	if err != nil {
 		return data, err
 	}
@@ -90,25 +95,28 @@ func catalog[T any](name, source string) (T, error) {
 		return data, fmt.Errorf("parse %s: %w", name, err)
 	}
 	if err := storage.WriteAtomic(path, raw); err != nil {
-		fmt.Fprintln(os.Stderr, "warning: cannot cache catalog:", err)
+		fmt.Fprintln(m.log(), "warning: cannot cache catalog:", err)
 	}
 	return data, nil
 }
 
-type progress struct{ written int64 }
+type progress struct {
+	written int64
+	log     io.Writer
+}
 
 func (p *progress) Write(b []byte) (int, error) {
 	const step = 1 << 20
 	prev := p.written
 	p.written += int64(len(b))
 	if prev/step != p.written/step {
-		fmt.Fprintf(os.Stderr, "\r  %d MiB", p.written/step)
+		fmt.Fprintf(p.log, "\r  %d MiB", p.written/step)
 	}
 	return len(b), nil
 }
 
-func downloadFile(source, dst string) error {
-	body, err := fetch(source, 30*time.Minute, maxDownload)
+func downloadFile(ctx context.Context, m Manager, source, dst string) error {
+	body, err := fetch(ctx, source, 30*time.Minute, maxDownload)
 	if err != nil {
 		return err
 	}
@@ -118,9 +126,9 @@ func downloadFile(source, dst string) error {
 		return err
 	}
 	var w io.Writer = out
-	if isTerminal(os.Stderr.Fd()) {
-		w = io.MultiWriter(out, &progress{})
-		defer fmt.Fprintln(os.Stderr)
+	if m.Progress {
+		w = io.MultiWriter(out, &progress{log: m.log()})
+		defer fmt.Fprintln(m.log())
 	}
 	n, err := io.Copy(w, io.LimitReader(body, maxDownload+1))
 	closeErr := out.Close()

@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -12,10 +13,10 @@ import (
 func TestLocalBrowsersStayOutsideCache(t *testing.T) {
 	home := testHome(t)
 	for name := range localBrowsers {
-		if err := cmdInstall(name); err == nil {
+		if _, err := (Manager{}).Install(context.Background(), name); err == nil {
 			t.Fatalf("accepted install %s", name)
 		}
-		if _, err := cmdRun(name, nil, true); err == nil {
+		if _, err := (Manager{}).Run(context.Background(), name, nil, true, nil); err == nil {
 			t.Fatalf("accepted cached run %s", name)
 		}
 	}
@@ -53,7 +54,7 @@ func TestChromeListKeepsManagedCatalog(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(dir, "versions.json"), []byte(`{"versions":[]}`), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err = cmdList("chrome"); err != nil {
+	if _, err = (Manager{}).List(context.Background(), "chrome"); err != nil {
 		t.Fatal(err)
 	}
 	b, query, err := selector("chrome", true)

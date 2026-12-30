@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"crypto/sha512"
 	"fmt"
 	"io"
@@ -35,8 +36,8 @@ func (f firefoxTarget) valid(s string) bool {
 	return err == nil && dots >= 1 && dots <= 2 && v.Parts[0] >= f.minimum
 }
 
-func (f firefoxTarget) releases() (map[string]string, error) {
-	data, err := catalog[struct{ Releases map[string]struct{} }]("firefox.json", mozilla+"firefox.json")
+func (f firefoxTarget) releases(ctx context.Context, m Manager) (map[string]string, error) {
+	data, err := catalog[struct{ Releases map[string]struct{} }](ctx, m, "firefox.json", mozilla+"firefox.json")
 	if err != nil {
 		return nil, err
 	}
@@ -50,8 +51,8 @@ func (f firefoxTarget) releases() (map[string]string, error) {
 	return builds, nil
 }
 
-func (f firefoxTarget) channel(channel string) (string, string, error) {
-	data, err := catalog[map[string]string]("firefox-channels.json", mozilla+"firefox_versions.json")
+func (f firefoxTarget) channel(ctx context.Context, m Manager, channel string) (string, string, error) {
+	data, err := catalog[map[string]string](ctx, m, "firefox-channels.json", mozilla+"firefox_versions.json")
 	if err != nil {
 		return "", "", err
 	}
@@ -131,8 +132,8 @@ func verifyFirefox(path, expected string) error {
 	return nil
 }
 
-func (f firefoxTarget) install(version, source, tmp, dest string) error {
-	sums, err := fetchIndex(source + "SHA512SUMS")
+func (f firefoxTarget) install(ctx context.Context, m Manager, version, source, tmp, dest string) error {
+	sums, err := fetchIndex(ctx, source+"SHA512SUMS")
 	if err != nil {
 		return err
 	}
@@ -141,7 +142,7 @@ func (f firefoxTarget) install(version, source, tmp, dest string) error {
 		return err
 	}
 	archive := filepath.Join(tmp, "firefox"+filepath.Ext(path))
-	if err := downloadFile(source+path, archive); err != nil {
+	if err := downloadFile(ctx, m, source+path, archive); err != nil {
 		return err
 	}
 	if err := verifyFirefox(archive, hash); err != nil {

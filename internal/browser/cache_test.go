@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
@@ -33,14 +34,17 @@ func TestLegacyCache(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b.releases = func() (map[string]string, error) { t.Fatal("unexpected network"); return nil, nil }
+	b.releases = func(context.Context, Manager) (map[string]string, error) {
+		t.Fatal("unexpected network")
+		return nil, nil
+	}
 	for _, arg := range []string{"latest", "115", "115.0.5790", want} {
-		got, err := b.ensure(arg, true)
+		got, err := b.ensure(context.Background(), Manager{}, arg, true)
 		if err != nil || got.version != want {
 			t.Fatalf("resolve %q = %q, %v", arg, got, err)
 		}
 	}
-	if got, err := b.ensure(want, false); err != nil || got.version != want {
+	if got, err := b.ensure(context.Background(), Manager{}, want, false); err != nil || got.version != want {
 		t.Fatalf("exact offline: %q, %v", got, err)
 	}
 }
@@ -57,4 +61,12 @@ func TestSelector(t *testing.T) {
 			t.Fatalf("accepted %q", s)
 		}
 	}
+}
+
+func testHome(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("HOME", dir)
+	t.Setenv("USERPROFILE", dir)
+	return dir
 }

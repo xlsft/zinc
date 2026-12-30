@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"fmt"
 	"path/filepath"
 	"runtime"
@@ -79,9 +80,9 @@ func chromeBrowser() (browser, error) {
 	return browser{
 		profile:  chromeProfile,
 		channels: []string{"stable", "beta", "dev", "canary"},
-		channel: func(name string) (string, string, error) {
+		channel: func(ctx context.Context, m Manager, name string) (string, string, error) {
 			const source = "https://googlechromelabs.github.io/chrome-for-testing/last-known-good-versions-with-downloads.json"
-			data, err := catalog[struct{ Channels map[string]versionEntry }]("chrome-channels.json", source)
+			data, err := catalog[struct{ Channels map[string]versionEntry }](ctx, m, "chrome-channels.json", source)
 			if err != nil {
 				return "", "", err
 			}
@@ -95,8 +96,8 @@ func chromeBrowser() (browser, error) {
 			return "", "", fmt.Errorf("no Chrome %s build on %s", name, plat)
 		},
 		name: "chrome", paths: chromePaths(plat), valid: chromeVersion,
-		releases: func() (map[string]string, error) {
-			data, err := catalog[versionsResponse]("versions.json", versionsURL)
+		releases: func(ctx context.Context, m Manager) (map[string]string, error) {
+			data, err := catalog[versionsResponse](ctx, m, "versions.json", versionsURL)
 			if err != nil {
 				return nil, err
 			}
@@ -108,9 +109,9 @@ func chromeBrowser() (browser, error) {
 			}
 			return releases, nil
 		},
-		install: func(version, source, tmp, dest string) error {
+		install: func(ctx context.Context, m Manager, version, source, tmp, dest string) error {
 			archive := filepath.Join(tmp, "chrome.zip")
-			if err := downloadFile(source, archive); err != nil {
+			if err := downloadFile(ctx, m, source, archive); err != nil {
 				return err
 			}
 			return unzip(archive, dest)

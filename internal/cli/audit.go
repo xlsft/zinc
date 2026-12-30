@@ -14,6 +14,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/xlsft/zinc/internal/browser"
 	"github.com/xlsft/zinc/internal/driver"
 	"github.com/xlsft/zinc/internal/storage"
 )
@@ -128,48 +129,23 @@ type page struct {
 }
 
 func (o options) withBrowser(fn func(context.Context, *page) error) error {
-	var binary, version string
-	var firefox bool
-	if b, ok := localBrowsers[o.browser]; ok {
-		if b.safari || o.cached {
-			return errors.New("audits require Chrome, Firefox, or a local Edge or Chromium without --cache")
-		}
-		path, err := b.locate()
-		if err != nil {
-			return err
-		}
-		binary, version = path, "system"
-	} else {
-		b, q, err := selector(o.browser, false)
-		if err != nil {
-			return err
-		}
-		lock, err := cacheLock(false)
-		if err != nil {
-			return err
-		}
-		defer lock.Close()
-		build, err := b.ensure(q, o.cached)
-		if err != nil {
-			return err
-		}
-		binary, version, firefox = build.binary, build.version, b.name == "firefox"
-	}
 	parent, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	ctx, cancel := context.WithTimeout(parent, o.timeout)
-	defer cancel()
-	session, err := driver.Start(ctx, binary, firefox, o.visible)
-	if err != nil {
+	return browsers().WithBuild(parent, o.browser, o.cached, func(build browser.Build) error {
+		ctx, cancel := context.WithTimeout(parent, o.timeout)
+		defer cancel()
+		session, err := driver.Start(ctx, build.Path, build.Name == "firefox", o.visible)
+		if err != nil {
+			return err
+		}
+		defer session.Close()
+		p := &page{Session: session, Target: o.browser, Version: build.Version}
+		err = fn(ctx, p)
+		if ctx.Err() != nil {
+			return fmt.Errorf("browser session ended: %w", ctx.Err())
+		}
 		return err
-	}
-	defer session.Close()
-	p := &page{Session: session, Target: o.browser, Version: version}
-	err = fn(ctx, p)
-	if ctx.Err() != nil {
-		return fmt.Errorf("browser session ended: %w", ctx.Err())
-	}
-	return err
+	})
 }
 
 func (o options) load(ctx context.Context, p *page, target string) error {

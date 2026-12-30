@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,8 +37,8 @@ func executable(root string, paths []string) (string, error) {
 	return "", fmt.Errorf("browser executable missing or invalid in %s", root)
 }
 
-func cmdCachePrune() error {
-	lock, err := cacheLock(true)
+func Prune(removed func(string)) error {
+	lock, err := cacheLock(context.Background(), true)
 	if err != nil {
 		return err
 	}
@@ -58,22 +59,24 @@ func cmdCachePrune() error {
 		if err := os.RemoveAll(path); err != nil {
 			return fmt.Errorf("cannot remove %s: %w", path, err)
 		}
-		fmt.Println("removed", e.Name())
+		if removed != nil {
+			removed(e.Name())
+		}
 	}
 	return nil
 }
 
-func cmdCacheList() error {
+func Cached() ([]string, error) {
 	root, err := storage.CacheRoot()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	var names []string
 	for name := range managed {
 		names = append(names, name)
 	}
 	sort.Strings(names)
-	empty := true
+	var targets []string
 	for _, name := range names {
 		b, err := managed[name]()
 		if err != nil {
@@ -81,20 +84,17 @@ func cmdCacheList() error {
 		}
 		versions, err := b.cached(root)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		sortStringsDesc(versions)
 		for _, v := range versions {
-			empty = false
+
 			if name == "chrome" {
-				fmt.Println(v)
+				targets = append(targets, v)
 			} else {
-				fmt.Println(name + "@" + v)
+				targets = append(targets, name+"@"+v)
 			}
 		}
 	}
-	if empty {
-		fmt.Println("Cache is empty")
-	}
-	return nil
+	return targets, nil
 }

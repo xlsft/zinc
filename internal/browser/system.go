@@ -1,4 +1,4 @@
-package cli
+package browser
 
 import (
 	"fmt"
@@ -59,7 +59,7 @@ func (b localBrowser) locate() (string, error) {
 	return "", fmt.Errorf("%s installation not found on %s", b.app, runtime.GOOS)
 }
 
-func (b localBrowser) run(key string, args []string, offline bool) (int, error) {
+func (b localBrowser) run(key string, args []string, offline bool, launch Launch) (int, error) {
 	if offline {
 		return 1, fmt.Errorf("%s is outside the cache, omit --cache to launch it", key)
 	}
@@ -70,7 +70,7 @@ func (b localBrowser) run(key string, args []string, offline bool) (int, error) 
 	if b.safari {
 		contents := filepath.Dir(filepath.Dir(binary))
 		if len(args) == 1 && args[0] == "--version" {
-			return execBrowser("/usr/bin/plutil", []string{"-extract", "CFBundleShortVersionString", "raw", "-o", "-", filepath.Join(contents, "Info.plist")}, nil)
+			return launch("/usr/bin/plutil", []string{"-extract", "CFBundleShortVersionString", "raw", "-o", "-", filepath.Join(contents, "Info.plist")}, nil)
 		}
 		for _, arg := range args {
 			u, err := url.Parse(arg)
@@ -78,11 +78,11 @@ func (b localBrowser) run(key string, args []string, offline bool) (int, error) 
 				return 1, fmt.Errorf("use HTTP(S) URLs or --version with Safari")
 			}
 		}
-		return execBrowser("/usr/bin/open", append([]string{"-a", filepath.Dir(contents)}, args...), nil)
+		return launch("/usr/bin/open", append([]string{"-a", filepath.Dir(contents)}, args...), nil)
 	}
 	args, err = profileArgs(b.app, "system", chromeProfile, args)
 	if err != nil {
 		return 1, err
 	}
-	return execBrowser(binary, args, nil)
+	return launch(binary, args, nil)
 }

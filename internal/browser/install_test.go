@@ -1,6 +1,7 @@
-package cli
+package browser
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -17,7 +18,7 @@ func TestConcurrentPublish(t *testing.T) {
 	}
 	results := make(chan error, 2)
 	for i := 0; i < 2; i++ {
-		go func() { results <- publish("browser", dir, []string{"browser"}, prepare) }()
+		go func() { results <- publish(context.Background(), "browser", dir, []string{"browser"}, prepare) }()
 	}
 	for i := 0; i < 2; i++ {
 		if err := <-results; err != nil {
@@ -31,7 +32,7 @@ func TestConcurrentPublish(t *testing.T) {
 func TestFailedPublish(t *testing.T) {
 	dir := filepath.Join(testHome(t), "install")
 	for _, failure := range []error{nil, errors.New("interrupted")} {
-		err := publish("browser", dir, []string{"browser"}, func(tmp, dest string) error { return failure })
+		err := publish(context.Background(), "browser", dir, []string{"browser"}, func(tmp, dest string) error { return failure })
 		if err == nil {
 			t.Fatal("accepted incomplete install")
 		}
@@ -42,12 +43,12 @@ func TestFailedPublish(t *testing.T) {
 }
 func TestPruneDuringRun(t *testing.T) {
 	testHome(t)
-	l, err := cacheLock(false)
+	l, err := cacheLock(context.Background(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer l.Close()
-	if err := cmdCachePrune(); err == nil {
+	if err := Prune(nil); err == nil {
 		t.Fatal("pruned busy cache")
 	}
 }

@@ -1,8 +1,9 @@
-package cli
+package browser
 
 import (
 	"archive/tar"
 	"bytes"
+	"context"
 	"crypto/sha512"
 	"fmt"
 	"os"
@@ -19,23 +20,23 @@ func TestFirefoxReleases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := b.releases()
+	data, err := b.releases(context.Background(), Manager{})
 	if err != nil || len(data) != 3 {
 		t.Fatalf("releases: %v, %v", data, err)
 	}
-	b.install = func(version, source, tmp, dest string) error {
+	b.install = func(_ context.Context, _ Manager, version, source, tmp, dest string) error {
 		fixtureFile(t, filepath.Join(dest, b.paths[0]), "browser")
 		return nil
 	}
 	for arg, want := range map[string]string{query: "140.0.1", "140.0": "140.0", "latest": "140.0.1"} {
-		build, err := b.ensure(arg, false)
+		build, err := b.ensure(context.Background(), Manager{}, arg, false)
 		got := build.version
 		if err != nil || got != want {
 			t.Fatalf("%s -> %s, %v", arg, got, err)
 		}
 	}
 	fixtureFile(t, filepath.Join(root, "firefox-channels.json"), `{"FIREFOX_ESR":"140.12.0esr"}`)
-	b.install = func(version, source, tmp, dest string) error {
+	b.install = func(_ context.Context, _ Manager, version, source, tmp, dest string) error {
 		if source != firefoxArchive+"140.12.0esr/" {
 			t.Fatalf("source %s", source)
 		}
@@ -43,12 +44,12 @@ func TestFirefoxReleases(t *testing.T) {
 		return nil
 	}
 	for _, offline := range []bool{false, true} {
-		got, err := b.ensure("esr", offline)
+		got, err := b.ensure(context.Background(), Manager{}, "esr", offline)
 		if err != nil || got.version != "140.12.0esr" {
 			t.Fatalf("ESR: %v, %v", got, err)
 		}
 	}
-	if _, err := b.ensure("140.0.2", true); err == nil {
+	if _, err := b.ensure(context.Background(), Manager{}, "140.0.2", true); err == nil {
 		t.Fatal("used wrong release")
 	}
 }
@@ -117,7 +118,7 @@ func TestOfflineESROnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, query := range []string{v, "140", "latest"} {
-		got, err := b.ensure(query, true)
+		got, err := b.ensure(context.Background(), Manager{}, query, true)
 		if err != nil || got.version != v {
 			t.Fatalf("offline %s: %v %v", query, got, err)
 		}

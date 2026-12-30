@@ -1,4 +1,4 @@
-package cli
+package browser
 
 import (
 	"os"
@@ -15,7 +15,7 @@ func TestChromeProfiles(t *testing.T) {
 		if err != nil || !slices.Equal(args, []string{"--user-data-dir=" + path, "--help"}) {
 			t.Fatalf("args: %q, %v", args, err)
 		}
-		if err := cmdCachePrune(); err != nil {
+		if err := Prune(nil); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := os.Stat(path); err != nil {
