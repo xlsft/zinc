@@ -1,0 +1,149 @@
+package cli
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/xlsft/zinc/internal/audit"
+	"github.com/xlsft/zinc/internal/driver"
+	"github.com/xlsft/zinc/internal/storage"
+)
+
+type obj = map[string]any
+
+var inspection = map[string]string{
+	"dom":     "document.documentElement.outerHTML",
+	"seo":     `({title:document.title,lang:document.documentElement.lang,canonical:document.querySelector('link[rel=canonical]')?.href,meta:[...document.querySelectorAll('meta[name],meta[property]')].map(m=>[m.name||m.getAttribute('property'),m.content])})`,
+	"images":  `Array.from(document.images,i=>({url:i.currentSrc,alt:i.getAttribute('alt'),width:i.naturalWidth,height:i.naturalHeight,renderedWidth:i.width,renderedHeight:i.height}))`,
+	"fonts":   `Array.from(document.fonts,f=>({family:f.family,weight:f.weight,status:f.status,style:f.style}))`,
+	"cookies": `document.cookie.split(';').filter(Boolean).map(c=>c.trim().split('=')[0])`,
+}
+
+func inspectCLI(target string, args []string) (int, error) {
+	var o options
+	f := flags("inspect", &o)
+	choices := map[string]*bool{}
+	for k, description := range map[string]string{
+		"console":  "Console messages and errors",
+		"network":  "Network requests, status codes and sizes",
+		"headers":  "Response headers with sensitive fields masked",
+		"cookies":  "Names of cookies visible to the page",
+		"dom":      "Rendered HTML when used alone",
+		"seo":      "Page title, canonical URL and metadata",
+		"images":   "Image URLs, alt text and dimensions",
+		"fonts":    "Font families, styles and load status",
+		"coverage": "JavaScript and CSS coverage (Chromium)",
+		"har":      "Export requests as a HAR file",
+		"pdf":      "Print to PDF in Chromium [page.pdf]",
+	} {
+		choices[k] = f.Bool(k, false, description)
+	}
+	if target == "" {
+		return showFlags(f)
+	}
+	if err := o.parse(f, args); err != nil {
+		return 1, err
+	}
+	var selected []string
+	for k, enabled := range choices {
+		if *enabled {
+			selected = append(selected, k)
+		}
+	}
+	if len(selected) == 0 {
+		selected = []string{"console", "network", "seo"}
+	}
+	if len(selected) > 1 && (*choices["har"] || *choices["pdf"]) {
+		return 1, errors.New("export HAR or PDF separately")
+	}
+	data := obj{}
+	err := o.withBrowser(func(ctx context.Context, p *audit.Page) error {
+		if p.Firefox && (*choices["coverage"] || *choices["pdf"]) {
+			return errors.New("coverage and PDF require Chromium")
+		}
+		if *choices["coverage"] {
+			for _, name := range []string{"Profiler.enable", "Profiler.startPreciseCoverage", "DOM.enable", "CSS.enable", "CSS.startRuleUsageTracking"} {
+				var params obj
+				if name == "Profiler.startPreciseCoverage" {
+					params = obj{"detailed": true, "callCount": true}
+				}
+				if err := p.Call(name, params, nil); err != nil {
+					return err
+				}
+			}
+		}
+		_, t, err := o.Measure(ctx, p, target)
+		if err != nil {
+			return err
+		}
+		for _, key := range selected {
+			switch key {
+			case "console":
+				data[key] = t.Console
+			case "network":
+				data[key] = t.Network
+			case "headers":
+				headers := []obj{}
+				for _, r := range t.Network {
+					headers = append(headers, obj{"url": audit.CleanURL(r.URL), "headers": r.PublicHeaders()})
+				}
+				data[key] = headers
+			case "har":
+				data = t.HAR(appVersion)
+			case "coverage":
+				for k, action := range map[string]string{"javascript": "Profiler.takePreciseCoverage", "css": "CSS.stopRuleUsageTracking"} {
+					var raw json.RawMessage
+					if err := p.Call(action, nil, &raw); err != nil {
+						return err
+					}
+					data[k] = raw
+				}
+			case "pdf":
+				var pdf struct{ Data string }
+				if err := p.Call("Page.printToPDF", driver.Params{"printBackground": true}, &pdf); err != nil {
+					return err
+				}
+				buf, err := base64.StdEncoding.DecodeString(pdf.Data)
+				if err != nil {
+					return err
+				}
+				if o.output == "" {
+					o.output = "page.pdf"
+				}
+				return storage.WriteAtomic(o.output, buf)
+			default:
+				var raw json.RawMessage
+				if err := p.Eval(inspection[key], &raw); err != nil {
+					return err
+				}
+				data[key] = raw
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 1, err
+	}
+	if *choices["pdf"] {
+		if o.json {
+			return 0, outputJSON("", obj{"file": o.output})
+		}
+		fmt.Println(o.output)
+		return 0, nil
+	}
+	if len(selected) == 1 && selected[0] == "dom" && !o.json {
+		var text string
+		if err := json.Unmarshal(data["dom"].(json.RawMessage), &text); err != nil {
+			return 1, err
+		}
+		if o.output != "" {
+			return 0, storage.WriteAtomic(o.output, []byte(text))
+		}
+		fmt.Println(text)
+		return 0, nil
+	}
+	return 0, outputJSON(o.output, data)
+}

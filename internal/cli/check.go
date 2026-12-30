@@ -1,0 +1,28 @@
+package cli
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"os/signal"
+
+	"github.com/xlsft/zinc/internal/audit"
+	"github.com/xlsft/zinc/internal/report"
+)
+
+func (o options) check(target string) (audit.Metrics, error) {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	return o.Options.Check(ctx, browsers(), target)
+}
+
+func printMetrics(m audit.Metrics) {
+	fmt.Printf("%s · %s (%s) · %s\n", safeText(m.URL), safeText(m.Browser), m.Version, m.Viewport)
+	fmt.Printf("TTFB %.0f ms   FCP %s   LCP %s   CLS %s\n", m.TTFB, report.Value(m.FCP, "ms"), report.Value(m.LCP, "ms"), report.Value(m.CLS, ""))
+	fmt.Printf("DOMContentLoaded %.0f ms   Load %.0f ms   Observed blocking %s\n", m.DOM, m.Load, report.Value(m.Blocking, "ms"))
+	fmt.Printf("%d requests · %.1f KB transferred · JS %.1f KB · CSS %.1f KB · images %.1f KB · fonts %.1f KB\n", m.Requests, float64(m.Bytes)/1000, float64(m.JS)/1000, float64(m.CSS)/1000, float64(m.Images)/1000, float64(m.Fonts)/1000)
+	fmt.Printf("%d console errors · %d failed requests · %d broken images · %d elements\n", m.Errors, m.Failed, m.Broken, m.Nodes)
+	for _, v := range m.Failures {
+		fmt.Println("Over budget:", v)
+	}
+}

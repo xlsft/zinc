@@ -47,7 +47,7 @@ jobs:
         with:
           go-version: stable
       - run: go test -race -cover ./...
-      - run: go build -o zinc.exe .
+      - run: go build -o zinc.exe ./cmd/zinc
       - name: Check CLI
         shell: bash
         run: |
@@ -71,4 +71,4 @@ jobs:
           ZINC_TEST_AUDITS: "1"
           # Use Ubuntu's packaged browser and its sandbox profile.
           ZINC_TEST_SYSTEM_CHROME: ${{ runner.os == 'Linux' }}
-        run: go test -run '^TestBrowserAudits$' -count=1 -v .
+        run: go test -run '^(TestBrowserAudits|TestEmbeddedBrowser|TestEmbeddedCancellation)$' -count=1 -v ./internal/cli ./internal/integration

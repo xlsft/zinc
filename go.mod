@@ -1,4 +1,4 @@
-module zinc
+module github.com/xlsft/zinc
 
 go 1.22
 
