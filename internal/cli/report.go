@@ -1,102 +1,20 @@
 package cli
 
 import (
-	"bytes"
 	"context"
-	"encoding/base64"
 	"errors"
 	"flag"
 	"fmt"
-	"html/template"
-	"image"
-	"image/jpeg"
-	"image/png"
-	"math"
 	"os"
 	"path/filepath"
-	"strings"
 	"time"
-
-	"golang.org/x/image/draw"
 
 	"github.com/xlsft/zinc/internal/audit"
 	"github.com/xlsft/zinc/internal/field"
-	assets "github.com/xlsft/zinc/internal/report"
+	"github.com/xlsft/zinc/internal/report"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
-type report struct {
-	Field                field.Snapshot
-	Metrics              audit.Metrics
-	Audit                audit.Accessibility
-	Trace                audit.Trace
-	Desktop, Mobile      preview
-	Lighthouse, MobileLH lhResult
-	Phone                pageSample
-	Captured             string
-}
-
-type preview struct {
-	JPEG bool
-	Data string
-}
-
-// Preserve the lossless files on disk. Bound each inline copy by its display
-// size and keep the original PNG if it compresses better than the thumbnail.
-func thumbnail(data []byte, width int) preview {
-	cfg, err := png.DecodeConfig(bytes.NewReader(data))
-	if err != nil || !audit.ValidSize(cfg.Width, cfg.Height) || len(data) <= 8<<10 {
-		return preview{Data: base64.StdEncoding.EncodeToString(data)}
-	}
-	src, err := png.Decode(bytes.NewReader(data))
-	if err == nil {
-		scale := min(1.0, float64(width)/float64(cfg.Width), 960.0/float64(cfg.Height))
-		w, h := max(1, int(math.Round(float64(cfg.Width)*scale))), max(1, int(math.Round(float64(cfg.Height)*scale)))
-		dst := image.NewRGBA(image.Rect(0, 0, w, h))
-		draw.ApproxBiLinear.Scale(dst, dst.Bounds(), src, src.Bounds(), draw.Src, nil)
-		var out bytes.Buffer
-		if jpeg.Encode(&out, dst, &jpeg.Options{Quality: 80}) == nil && out.Len() < len(data) {
-			return preview{JPEG: true, Data: base64.StdEncoding.EncodeToString(out.Bytes())}
-		}
-	}
-	return preview{Data: base64.StdEncoding.EncodeToString(data)}
-}
-
-func browserLabel(target string) string {
-	name, channel, explicit := strings.Cut(target, "@")
-	if !explicit {
-		name, channel = "chrome", target
-	}
-	label := map[string]string{"chrome": "Chrome", "firefox": "Firefox", "edge": "Edge", "chromium": "Chromium"}[name]
-	if label == "" {
-		return target
-	}
-	if c := map[string]string{"stable": "Stable", "beta": "Beta", "esr": "ESR", "canary": "Canary", "dev": "Dev", "system": "(installed)"}[channel]; c != "" {
-		return label + " " + c
-	}
-	return label
-}
-
-func render(r report) ([]byte, error) {
-	t, err := template.New("report").Funcs(template.FuncMap{
-		"browser":    browserLabel,
-		"dimensions": func(s string) string { return strings.Replace(s, "x", " × ", 1) },
-		"value":      display,
-
-		"font":        func() string { return base64.StdEncoding.EncodeToString(assets.Font) },
-		"kb":          kb,
-		"top":         topRequests,
-		"localRows":   report.localRows,
-		"networkRows": report.networkRows,
-		"urlLabel":    audit.CleanURL,
-	}).Parse(assets.HTML)
-	if err != nil {
-		return nil, err
-	}
-	var buf bytes.Buffer
-	err = t.Execute(&buf, r)
-	return buf.Bytes(), err
-}
 func reportCLI(target string, args []string) (int, error) {
 	var o options
 	f := flags("report", &o)
@@ -150,7 +68,7 @@ func reportCLI(target string, args []string) (int, error) {
 	if err = os.Mkdir(filepath.Join(tmp, "screenshots"), 0700); err != nil {
 		return 1, err
 	}
-	var r report
+	var r report.Data
 	if *includeField && *fieldFile != "" {
 		return 1, errors.New("choose --field or --field-file")
 	}
@@ -197,12 +115,12 @@ func reportCLI(target string, args []string) (int, error) {
 			}
 			if device == "mobile" {
 				r.Phone = s
-				r.Mobile = thumbnail(buf, 240)
-				return s.save(tmp, "-mobile")
+				r.Mobile = report.Thumbnail(buf, 240)
+				return saveSample(s, tmp, "-mobile")
 			}
 			r.Metrics, r.Trace, r.Audit, r.Captured = s.Metrics, s.Trace, s.Audit, s.Captured
-			r.Desktop = thumbnail(buf, 820)
-			return s.save(tmp, "")
+			r.Desktop = report.Thumbnail(buf, 820)
+			return saveSample(s, tmp, "")
 		})
 		if err != nil {
 			return 1, err
@@ -240,7 +158,7 @@ func reportCLI(target string, args []string) (int, error) {
 		}
 
 	}
-	body, err := render(r)
+	body, err := report.Render(r)
 	if err != nil {
 		return 1, err
 	}

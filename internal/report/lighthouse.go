@@ -1,4 +1,4 @@
-package cli
+package report
 
 import (
 	"encoding/json"
@@ -19,7 +19,7 @@ type lhAudit struct {
 	Score                                                            *float64
 	Details                                                          json.RawMessage
 }
-type lhResult struct {
+type Lighthouse struct {
 	LighthouseVersion, FetchTime, FinalDisplayedURL, UserAgent string
 	RunWarnings                                                []string
 	Categories                                                 map[string]lhCategory
@@ -37,7 +37,7 @@ func categoryScore(c lhCategory) string {
 	}
 	return fmt.Sprintf("%.0f / 100", *c.Score*100)
 }
-func (r report) Scores() []comparison {
+func (r Data) Scores() []comparison {
 	var rows []comparison
 	for _, id := range sortedKeys(r.Lighthouse.Categories) {
 		c := r.Lighthouse.Categories[id]
@@ -45,7 +45,7 @@ func (r report) Scores() []comparison {
 	}
 	return rows
 }
-func (r report) LabMetrics() []comparison {
+func (r Data) LabMetrics() []comparison {
 	var rows []comparison
 	for _, x := range []struct{ id, label string }{
 		{"first-contentful-paint", "FCP"}, {"largest-contentful-paint", "LCP"}, {"total-blocking-time", "TBT"},
@@ -81,7 +81,7 @@ type auditNote struct {
 	Examples                       []string
 }
 
-func (l lhResult) Findings() []auditNote {
+func (l Lighthouse) Findings() []auditNote {
 	var notes []auditNote
 	seen := map[string]bool{}
 	for _, id := range sortedKeys(l.Categories) {
@@ -185,7 +185,7 @@ type auditCoverage struct {
 	ManualChecks                                    []string
 }
 
-func (l lhResult) Coverage() auditCoverage {
+func (l Lighthouse) Coverage() auditCoverage {
 	c := auditCoverage{Total: len(l.Audits)}
 	for _, a := range l.Audits {
 		switch a.ScoreDisplayMode {

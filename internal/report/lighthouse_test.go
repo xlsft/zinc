@@ -1,4 +1,4 @@
-package cli
+package report
 
 import (
 	"bytes"
@@ -7,7 +7,7 @@ import (
 )
 
 func TestReportLabProfiles(t *testing.T) {
-	var r report
+	var r Data
 	data := `{"categories":{"performance":{"title":"Performance","score":0.91,"auditRefs":[{"id":"unused-css-rules"},{"id":"speed-index","group":"metrics"}]}},"audits":{"speed-index":{"displayValue":"1.5 s","score":0.8,"title":"Speed Index"},"unused-css-rules":{"title":"Reduce CSS","score":0,"details":{"items":[{"url":"https://a.test/file?secret=yes","wastedBytes":30000}]}}},"runWarnings":["<script>alert(1)</script>"]}`
 	if err := json.Unmarshal([]byte(data), &r.Lighthouse); err != nil {
 		t.Fatal(err)
@@ -15,7 +15,7 @@ func TestReportLabProfiles(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"categories":{"performance":{"title":"Performance","score":0.75}},"audits":{"speed-index":{"displayValue":"3.4 s"}}}`), &r.MobileLH); err != nil {
 		t.Fatal(err)
 	}
-	html, err := render(r)
+	html, err := Render(r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestLabExamples(t *testing.T) {
 }
 
 func TestAuditCoverage(t *testing.T) {
-	var lab lhResult
+	var lab Lighthouse
 	if err := json.Unmarshal([]byte(`{"audits":{"a":{"score":1},"b":{"score":0.4},"c":{"scoreDisplayMode":"manual","title":"Check keyboard"},"d":{"scoreDisplayMode":"numeric","score":0.5},"e":{"scoreDisplayMode":"notApplicable"},"f":{"scoreDisplayMode":"error"}}}`), &lab); err != nil {
 		t.Fatal(err)
 	}

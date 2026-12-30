@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/xlsft/zinc/internal/audit"
+	"github.com/xlsft/zinc/internal/report"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
@@ -174,7 +175,7 @@ func compareCLI(first string, args []string) (int, error) {
 	row := func(name string, x, y *float64) {
 		if x == nil || y == nil {
 			if printTable {
-				fmt.Printf("%-18s %12s %12s %12s\n", name, display(x, ""), display(y, ""), "n/a")
+				fmt.Printf("%-18s %12s %12s %12s\n", name, report.Value(x, ""), report.Value(y, ""), "n/a")
 			}
 			return
 		}

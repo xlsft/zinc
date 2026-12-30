@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/xlsft/zinc/internal/audit"
+	"github.com/xlsft/zinc/internal/report"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
@@ -55,8 +56,8 @@ for (let i=0;i<Number(count);i++) {
 }
 `
 
-func lighthouse(o options, target string, runs int) ([]byte, []byte, lhResult, error) {
-	var parsed lhResult
+func lighthouse(o options, target string, runs int) ([]byte, []byte, report.Lighthouse, error) {
+	var parsed report.Lighthouse
 	dir, err := lighthouseDir()
 	if err != nil {
 		return nil, nil, parsed, err
@@ -91,7 +92,7 @@ func lighthouse(o options, target string, runs int) ([]byte, []byte, lhResult, e
 		if err != nil {
 			return nil, nil, parsed, err
 		}
-		var result lhResult
+		var result report.Lighthouse
 		if err = json.Unmarshal(data, &result); err != nil {
 			return nil, nil, parsed, err
 		}

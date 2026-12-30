@@ -9,6 +9,7 @@ import (
 
 	"github.com/xlsft/zinc/internal/audit"
 	"github.com/xlsft/zinc/internal/field"
+	"github.com/xlsft/zinc/internal/report"
 )
 
 func vitalsCLI(target string, args []string) (int, error) {
@@ -75,7 +76,7 @@ func vitalsCLI(target string, args []string) (int, error) {
 	if o.json || o.output != "" {
 		return 0, outputJSON(o.output, v)
 	}
-	fmt.Printf("%s %s · %s\nLCP %s   CLS %s   INP %s\n", v.Source, v.Device, safeText(v.URL), display(v.LCP, "ms"), display(v.CLS, ""), display(v.INP, "ms"))
+	fmt.Printf("%s %s · %s\nLCP %s   CLS %s   INP %s\n", v.Source, v.Device, safeText(v.URL), report.Value(v.LCP, "ms"), report.Value(v.CLS, ""), report.Value(v.INP, "ms"))
 	if v.INP == nil && v.Source == "local session" {
 		fmt.Println("No interaction recorded. Try --interactive in a supported browser.")
 	}
