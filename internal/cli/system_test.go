@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"testing"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func TestLocalBrowsersStayOutsideCache(t *testing.T) {
@@ -44,7 +46,7 @@ func TestChromiumDiscovery(t *testing.T) {
 
 func TestChromeListKeepsManagedCatalog(t *testing.T) {
 	testHome(t)
-	dir, err := zincDir()
+	dir, err := storage.Dir()
 	if err != nil {
 		t.Fatal(err)
 	}

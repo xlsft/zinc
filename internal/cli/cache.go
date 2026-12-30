@@ -7,33 +7,9 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
-
-// zincDir returns ~/.zinc, creating it if necessary.
-func zincDir() (string, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return "", fmt.Errorf("cannot determine home directory: %w", err)
-	}
-	root := filepath.Join(home, ".zinc")
-	if err := os.MkdirAll(root, 0755); err != nil {
-		return "", fmt.Errorf("cannot create zinc directory: %w", err)
-	}
-	return root, nil
-}
-
-// cacheRoot returns ~/.zinc/cache, creating it if necessary.
-func cacheRoot() (string, error) {
-	root, err := zincDir()
-	if err != nil {
-		return "", err
-	}
-	cache := filepath.Join(root, "cache")
-	if err := os.MkdirAll(cache, 0755); err != nil {
-		return "", fmt.Errorf("cannot create cache directory: %w", err)
-	}
-	return cache, nil
-}
 
 // Only accept known layouts. Walk each component without following symlinks.
 func executable(root string, paths []string) (string, error) {
@@ -66,7 +42,7 @@ func cmdCachePrune() error {
 		return err
 	}
 	defer lock.Close()
-	root, err := cacheRoot()
+	root, err := storage.CacheRoot()
 	if err != nil {
 		return err
 	}
@@ -88,7 +64,7 @@ func cmdCachePrune() error {
 }
 
 func cmdCacheList() error {
-	root, err := cacheRoot()
+	root, err := storage.CacheRoot()
 	if err != nil {
 		return err
 	}

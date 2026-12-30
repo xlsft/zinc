@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"syscall"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func execBrowser(binary string, args, env []string) (int, error) {
@@ -46,7 +48,7 @@ func execBrowser(binary string, args, env []string) (int, error) {
 }
 
 func profileArgs(name, version string, profile func([]string, string) []string, args []string) ([]string, error) {
-	root, err := zincDir()
+	root, err := storage.Dir()
 	if err != nil {
 		return nil, err
 	}

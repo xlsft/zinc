@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func readImage(path string) (image.Image, error) {
@@ -125,7 +127,7 @@ func compareCLI(first string, args []string) (int, error) {
 		if err = png.Encode(&buf, img); err != nil {
 			return 1, err
 		}
-		if err = writeAtomic(*diff, buf.Bytes()); err != nil {
+		if err = storage.WriteAtomic(*diff, buf.Bytes()); err != nil {
 			return 1, err
 		}
 		pct := float64(n) * 100 / float64(img.Bounds().Dx()*img.Bounds().Dy())

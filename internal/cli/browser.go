@@ -7,6 +7,8 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 type browser struct {
@@ -100,7 +102,7 @@ func keys(entries map[string]string) []string {
 type installed struct{ version, binary string }
 
 func (b browser) ensure(query string, offline bool) (installed, error) {
-	cache, err := cacheRoot()
+	cache, err := storage.CacheRoot()
 	if err != nil {
 		return installed{}, err
 	}
@@ -126,7 +128,7 @@ func (b browser) ensure(query string, offline bool) (installed, error) {
 		if err := os.MkdirAll(b.root(cache), 0755); err != nil {
 			return installed{}, err
 		}
-		return build, writeAtomic(alias, []byte(version))
+		return build, storage.WriteAtomic(alias, []byte(version))
 	}
 	if b.valid(query) {
 		if path, err := b.binary(cache, query); err == nil {

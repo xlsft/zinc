@@ -4,15 +4,17 @@ import (
 	"net/url"
 	"path/filepath"
 	"testing"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func TestCatalogCache(t *testing.T) {
 	path := filepath.Join(testHome(t), ".zinc")
-	if _, err := zincDir(); err != nil {
+	if _, err := storage.Dir(); err != nil {
 		t.Fatal(err)
 	}
 	for _, value := range []string{"first", "next"} {
-		if err := writeAtomic(filepath.Join(path, "index.json"), []byte(`"`+value+`"`)); err != nil {
+		if err := storage.WriteAtomic(filepath.Join(path, "index.json"), []byte(`"`+value+`"`)); err != nil {
 			t.Fatal(err)
 		}
 		if got, err := catalog[string]("index.json", "invalid"); err != nil || got != value {

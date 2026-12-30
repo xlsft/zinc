@@ -5,13 +5,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/xlsft/zinc/internal/driver"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/driver"
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func viewportSize(v string) (int, int, error) {
@@ -156,7 +158,7 @@ func snapCLI(target string, args []string) (int, error) {
 					return err
 				}
 				if path != "" {
-					if err = writeAtomic(path, data); err != nil {
+					if err = storage.WriteAtomic(path, data); err != nil {
 						return err
 					}
 					paths = append(paths, path)

@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/xlsft/zinc/internal/driver"
 	"net/url"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/driver"
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 type obj = map[string]any
@@ -160,7 +162,7 @@ func inspectCLI(target string, args []string) (int, error) {
 				if o.output == "" {
 					o.output = "page.pdf"
 				}
-				return writeAtomic(o.output, buf)
+				return storage.WriteAtomic(o.output, buf)
 			default:
 				var raw json.RawMessage
 				if err := p.Eval(inspection[key], &raw); err != nil {
@@ -187,7 +189,7 @@ func inspectCLI(target string, args []string) (int, error) {
 			return 1, err
 		}
 		if o.output != "" {
-			return 0, writeAtomic(o.output, []byte(text))
+			return 0, storage.WriteAtomic(o.output, []byte(text))
 		}
 		fmt.Println(text)
 		return 0, nil

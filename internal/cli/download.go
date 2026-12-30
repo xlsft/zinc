@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 const (
@@ -67,26 +69,9 @@ func fetchIndex(source string) ([]byte, error) {
 	return data, err
 }
 
-func writeAtomic(path string, data []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".zinc-*")
-	if err != nil {
-		return err
-	}
-	defer os.Remove(f.Name())
-	_, err = f.Write(data)
-	closeErr := f.Close()
-	if err != nil {
-		return err
-	}
-	if closeErr != nil {
-		return closeErr
-	}
-	return os.Rename(f.Name(), path)
-}
-
 func catalog[T any](name, source string) (T, error) {
 	var data T
-	dir, err := zincDir()
+	dir, err := storage.Dir()
 	if err != nil {
 		return data, err
 	}
@@ -104,7 +89,7 @@ func catalog[T any](name, source string) (T, error) {
 	if err = json.Unmarshal(raw, &data); err != nil {
 		return data, fmt.Errorf("parse %s: %w", name, err)
 	}
-	if err := writeAtomic(path, raw); err != nil {
+	if err := storage.WriteAtomic(path, raw); err != nil {
 		fmt.Fprintln(os.Stderr, "warning: cannot cache catalog:", err)
 	}
 	return data, nil

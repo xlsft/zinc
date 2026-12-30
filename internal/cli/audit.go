@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"fmt"
-	"github.com/xlsft/zinc/internal/driver"
 	"io"
 	"net/url"
 	"os"
@@ -14,6 +13,9 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/xlsft/zinc/internal/driver"
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 type options struct {
@@ -209,7 +211,7 @@ func outputJSON(path string, v any) error {
 	}
 	data = append(data, '\n')
 	if path != "" {
-		return writeAtomic(path, data)
+		return storage.WriteAtomic(path, data)
 	}
 	_, err = os.Stdout.Write(data)
 	return err

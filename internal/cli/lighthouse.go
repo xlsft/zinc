@@ -12,12 +12,14 @@ import (
 	"runtime"
 	"slices"
 	"time"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 const lhVersion = "13.9.1"
 
 func lighthouseDir() (string, error) {
-	root, err := zincDir()
+	root, err := storage.Dir()
 	return filepath.Join(root, "lighthouse-"+lhVersion), err
 }
 func installLighthouse() error {
@@ -169,7 +171,7 @@ func lighthouseCLI(target string, args []string) (int, error) {
 	switch *format {
 	case "json":
 		if o.output != "" {
-			return 0, writeAtomic(o.output, data)
+			return 0, storage.WriteAtomic(o.output, data)
 		}
 		_, err = os.Stdout.Write(data)
 		return 0, err
@@ -177,7 +179,7 @@ func lighthouseCLI(target string, args []string) (int, error) {
 		if o.output == "" {
 			o.output = "lighthouse.html"
 		}
-		if err = writeAtomic(o.output, html); err != nil {
+		if err = storage.WriteAtomic(o.output, html); err != nil {
 			return 1, err
 		}
 		fmt.Println(o.output)

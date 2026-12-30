@@ -10,11 +10,13 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 // Pin both the package version and the content. Never evaluate an unchecked cache entry.
 func auditScript(module, digest string) (string, error) {
-	dir, err := zincDir()
+	dir, err := storage.Dir()
 	if err != nil {
 		return "", err
 	}
@@ -36,7 +38,7 @@ func auditScript(module, digest string) (string, error) {
 	if res.StatusCode != 200 || !matches(data) {
 		return "", fmt.Errorf("failed to verify %s (HTTP %d)", module, res.StatusCode)
 	}
-	if err = writeAtomic(file, data); err != nil {
+	if err = storage.WriteAtomic(file, data); err != nil {
 		return "", err
 	}
 	return string(data), nil

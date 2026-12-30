@@ -8,10 +8,12 @@ import (
 	"runtime"
 
 	"github.com/gofrs/flock"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func lockFile(name string) (*flock.Flock, error) {
-	dir, err := zincDir()
+	dir, err := storage.Dir()
 	if err != nil {
 		return nil, err
 	}
@@ -124,7 +126,7 @@ func recordInstall(key, dir string, paths []string) error {
 	if err != nil {
 		return err
 	}
-	return writeAtomic(filepath.Join(dir, "zinc.json"), raw)
+	return storage.WriteAtomic(filepath.Join(dir, "zinc.json"), raw)
 }
 
 func readyBinary(key, dir string, paths []string) (string, error) {

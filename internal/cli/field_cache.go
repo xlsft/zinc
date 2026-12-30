@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"time"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 const fieldTTL = 24 * time.Hour
@@ -21,7 +23,7 @@ type fieldLookup struct {
 
 func (l *fieldLookup) get(scope, value, device string) fieldResult {
 	path := ""
-	if root, err := cacheRoot(); err == nil {
+	if root, err := storage.CacheRoot(); err == nil {
 		// Only normalized metrics go to disk. Do not use the API key as cache identity.
 		id := sha256.Sum256([]byte(fmt.Sprintf("v1\x00%s\x00%t\x00%s\x00%s\x00%s", l.endpoint, l.key != "", scope, value, device)))
 		path = filepath.Join(root, "field", fmt.Sprintf("%x.json", id))
