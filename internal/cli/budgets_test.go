@@ -1,10 +1,14 @@
 package cli
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/xlsft/zinc/internal/audit"
+)
 
 func TestBudget(t *testing.T) {
 	zero := 0.
-	m := metrics{Errors: 1, JS: 500001, CLS: &zero}
+	m := audit.Metrics{Errors: 1, JS: 500001, CLS: &zero}
 	limits{LCP: &zero, CLS: &zero, JS: "500kb", Console: true}.apply(&m)
 	if len(m.Failures) != 3 {
 		t.Fatal(m.Failures)

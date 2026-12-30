@@ -6,19 +6,21 @@ import (
 	"path/filepath"
 	"sort"
 	"time"
+
+	"github.com/xlsft/zinc/internal/audit"
 )
 
 type pageSample struct {
-	Metrics  metrics
-	Trace    telemetry
+	Metrics  audit.Metrics
+	Trace    audit.Trace
 	Audit    accessibility
 	Captured string
 }
 
-func (o options) sample(ctx context.Context, p *page, target, axe string) (pageSample, []byte, error) {
+func (o options) sample(ctx context.Context, p *audit.Page, target, axe string) (pageSample, []byte, error) {
 	var s pageSample
 	s.Captured = time.Now().UTC().Format(time.RFC3339)
-	m, t, err := o.measure(ctx, p, target)
+	m, t, err := o.Measure(ctx, p, target)
 	if err != nil {
 		return s, nil, err
 	}
@@ -32,7 +34,7 @@ func (o options) sample(ctx context.Context, p *page, target, axe string) (pageS
 }
 
 func (s pageSample) save(dir, suffix string) error {
-	for name, val := range map[string]any{"metrics" + suffix + ".json": s.Metrics, "network" + suffix + ".har": s.Trace.har(), "console" + suffix + ".json": s.Trace.Console, "a11y" + suffix + ".json": s.Audit} {
+	for name, val := range map[string]any{"metrics" + suffix + ".json": s.Metrics, "network" + suffix + ".har": s.Trace.HAR(appVersion), "console" + suffix + ".json": s.Trace.Console, "a11y" + suffix + ".json": s.Audit} {
 		if err := outputJSON(filepath.Join(dir, name), val); err != nil {
 			return err
 		}
@@ -88,8 +90,8 @@ func (r report) networkRows() []comparison {
 func kb(n int64) string { return fmt.Sprintf("%.1f KB", float64(n)/1000) }
 
 // Rank copies to preserve the chronological order in the HAR.
-func topRequests(t telemetry, slow bool) []*request {
-	items := append([]*request(nil), t.Network...)
+func topRequests(t audit.Trace, slow bool) []*audit.Request {
+	items := append([]*audit.Request(nil), t.Network...)
 	sort.SliceStable(items, func(i, j int) bool {
 		if slow {
 			return items[i].Duration > items[j].Duration

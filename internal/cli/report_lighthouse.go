@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/audit"
 )
 
 type lhCategory struct {
@@ -150,7 +152,7 @@ func examples(data json.RawMessage) []string {
 		}
 		for _, s := range []string{x.URL, x.Source.URL} {
 			if strings.HasPrefix(s, "http://") || strings.HasPrefix(s, "https://") {
-				parts = append(parts, cleanURL(s))
+				parts = append(parts, audit.CleanURL(s))
 			}
 		}
 		if x.WastedBytes > 0 {

@@ -6,62 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/url"
-	"strings"
 
+	"github.com/xlsft/zinc/internal/audit"
 	"github.com/xlsft/zinc/internal/driver"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
 type obj = map[string]any
-
-func cleanURL(raw string) string {
-	u, err := url.Parse(raw)
-	if err != nil {
-		return ""
-	}
-	u.User = nil
-	u.RawQuery = ""
-	u.Fragment = ""
-	return u.String()
-}
-func (t telemetry) har() obj {
-	entries := []obj{}
-	for _, r := range t.Network {
-		entries = append(entries, obj{
-			"startedDateTime": r.Started, "time": r.Duration,
-			"request":  obj{"method": r.Method, "url": cleanURL(r.URL), "httpVersion": "", "cookies": []any{}, "headers": []any{}, "queryString": []any{}, "headersSize": -1, "bodySize": -1},
-			"response": obj{"status": r.Status, "statusText": "", "httpVersion": "", "cookies": []any{}, "headers": []any{}, "content": obj{"size": -1, "mimeType": r.Mime}, "redirectURL": "", "headersSize": -1, "bodySize": -1, "_transferSize": r.Bytes, "_error": r.Error},
-			"cache":    obj{}, "timings": obj{"send": 0, "wait": r.Duration, "receive": 0},
-		})
-	}
-	return obj{"log": obj{"version": "1.2", "creator": obj{"name": "zinc", "version": appVersion}, "entries": entries}}
-}
-
-func (r request) publicHeaders() map[string]string {
-	h := map[string]string{}
-	if len(r.headers) > 0 && r.headers[0] == '[' {
-		var pairs []struct {
-			Name  string
-			Value struct{ Value string }
-		}
-		_ = json.Unmarshal(r.headers, &pairs)
-		for _, p := range pairs {
-			h[p.Name] = p.Value.Value
-		}
-	} else {
-		_ = json.Unmarshal(r.headers, &h)
-	}
-	for k := range h {
-		lower := strings.ToLower(k)
-		for _, part := range []string{"cookie", "authorization", "token", "key", "secret"} {
-			if strings.Contains(lower, part) {
-				h[k] = "[redacted]"
-			}
-		}
-	}
-	return h
-}
 
 var inspection = map[string]string{
 	"dom":     "document.documentElement.outerHTML",
@@ -109,7 +60,7 @@ func inspectCLI(target string, args []string) (int, error) {
 		return 1, errors.New("export HAR or PDF separately")
 	}
 	data := obj{}
-	err := o.withBrowser(func(ctx context.Context, p *page) error {
+	err := o.withBrowser(func(ctx context.Context, p *audit.Page) error {
 		if p.Firefox && (*choices["coverage"] || *choices["pdf"]) {
 			return errors.New("coverage and PDF require Chromium")
 		}
@@ -124,7 +75,7 @@ func inspectCLI(target string, args []string) (int, error) {
 				}
 			}
 		}
-		_, t, err := o.measure(ctx, p, target)
+		_, t, err := o.Measure(ctx, p, target)
 		if err != nil {
 			return err
 		}
@@ -137,11 +88,11 @@ func inspectCLI(target string, args []string) (int, error) {
 			case "headers":
 				headers := []obj{}
 				for _, r := range t.Network {
-					headers = append(headers, obj{"url": cleanURL(r.URL), "headers": r.publicHeaders()})
+					headers = append(headers, obj{"url": audit.CleanURL(r.URL), "headers": r.PublicHeaders()})
 				}
 				data[key] = headers
 			case "har":
-				data = t.har()
+				data = t.HAR(appVersion)
 			case "coverage":
 				for k, action := range map[string]string{"javascript": "Profiler.takePreciseCoverage", "css": "CSS.stopRuleUsageTracking"} {
 					var raw json.RawMessage

@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"strings"
 
+	"github.com/xlsft/zinc/internal/audit"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
@@ -26,7 +27,7 @@ func readImage(path string) (image.Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	if !validSize(c.Width, c.Height) {
+	if !audit.ValidSize(c.Width, c.Height) {
 		return nil, errors.New("image too large")
 	}
 	if _, err = f.Seek(0, 0); err != nil {
@@ -144,16 +145,16 @@ func compareCLI(first string, args []string) (int, error) {
 			return 1, errors.New("pass one URL and two --browsers")
 		}
 		second = first
-		o.browser, other.browser = pair[0], pair[1]
+		o.Browser, other.Browser = pair[0], pair[1]
 	}
 	if second == "" {
 		return 1, errors.New("expected a second URL or --browsers")
 	}
-	u, err := pageURL(first)
+	u, err := audit.PageURL(first)
 	if err != nil {
 		return 1, err
 	}
-	v, err := pageURL(second)
+	v, err := audit.PageURL(second)
 	if err != nil {
 		return 1, err
 	}

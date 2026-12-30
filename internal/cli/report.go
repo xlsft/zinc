@@ -17,15 +17,17 @@ import (
 	"strings"
 	"time"
 
-	assets "github.com/xlsft/zinc/internal/report"
 	"golang.org/x/image/draw"
+
+	"github.com/xlsft/zinc/internal/audit"
+	assets "github.com/xlsft/zinc/internal/report"
 )
 
 type report struct {
 	Field                fieldSnapshot
-	Metrics              metrics
+	Metrics              audit.Metrics
 	Audit                accessibility
-	Trace                telemetry
+	Trace                audit.Trace
 	Desktop, Mobile      preview
 	Lighthouse, MobileLH lhResult
 	Phone                pageSample
@@ -41,7 +43,7 @@ type preview struct {
 // size and keep the original PNG if it compresses better than the thumbnail.
 func thumbnail(data []byte, width int) preview {
 	cfg, err := png.DecodeConfig(bytes.NewReader(data))
-	if err != nil || !validSize(cfg.Width, cfg.Height) || len(data) <= 8<<10 {
+	if err != nil || !audit.ValidSize(cfg.Width, cfg.Height) || len(data) <= 8<<10 {
 		return preview{Data: base64.StdEncoding.EncodeToString(data)}
 	}
 	src, err := png.Decode(bytes.NewReader(data))
@@ -84,7 +86,7 @@ func render(r report) ([]byte, error) {
 		"top":         topRequests,
 		"localRows":   report.localRows,
 		"networkRows": report.networkRows,
-		"urlLabel":    cleanURL,
+		"urlLabel":    audit.CleanURL,
 	}).Parse(assets.HTML)
 	if err != nil {
 		return nil, err
@@ -110,18 +112,18 @@ func reportCLI(target string, args []string) (int, error) {
 	if *runs < 1 || *runs > 15 || *runs%2 == 0 || (*runs != 1 && !*lh) {
 		return 1, errors.New("use --lighthouse with an odd run count from 1 to 15")
 	}
-	if o.mobile {
+	if o.Mobile {
 		w, h := 1440, 900
 		f.Visit(func(fl *flag.Flag) {
 			switch fl.Name {
 			case "width":
-				w = o.width
+				w = o.Width
 			case "height":
-				h = o.height
+				h = o.Height
 			}
 		})
-		o.width, o.height = w, h
-		if !validSize(w, h) {
+		o.Width, o.Height = w, h
+		if !audit.ValidSize(w, h) {
 			return 1, errors.New("invalid desktop viewport")
 		}
 	}
@@ -176,13 +178,13 @@ func reportCLI(target string, args []string) (int, error) {
 	}
 	for _, device := range []string{"desktop", "mobile"} {
 		sel := o
-		sel.mobile = device == "mobile"
-		if sel.mobile {
-			sel.width, sel.height = 390, 844
+		sel.Mobile = device == "mobile"
+		if sel.Mobile {
+			sel.Width, sel.Height = 390, 844
 		}
-		err = sel.withBrowser(func(ctx context.Context, p *page) error {
+		err = sel.withBrowser(func(ctx context.Context, p *audit.Page) error {
 			if p.Firefox {
-				sel.mobile = false
+				sel.Mobile = false
 			}
 			s, buf, err := sel.sample(ctx, p, target, src)
 			if err != nil {
@@ -205,17 +207,17 @@ func reportCLI(target string, args []string) (int, error) {
 		}
 	}
 	if *lh {
-		o.timeout = max(o.timeout, 3*time.Minute)
+		o.Timeout = max(o.Timeout, 3*time.Minute)
 		for _, mobile := range []bool{false, true} {
 			sel := o
-			sel.mobile = mobile
+			sel.Mobile = mobile
 			data, html, parsed, err := lighthouse(sel, target, *runs)
 			if err != nil {
 				return 1, err
 			}
 			// Preserve the requested profile at the original file paths.
 			name := "lighthouse"
-			if mobile != o.mobile {
+			if mobile != o.Mobile {
 				if mobile {
 					name += "-mobile"
 				} else {

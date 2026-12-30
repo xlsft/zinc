@@ -1,9 +1,10 @@
 package browser
 
 import (
-	"github.com/xlsft/zinc/internal/storage"
 	"os"
 	"path/filepath"
+
+	"github.com/xlsft/zinc/internal/storage"
 )
 
 func profileArgs(name, version string, profile func([]string, string) []string, args []string) ([]string, error) {

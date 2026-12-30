@@ -13,6 +13,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/xlsft/zinc/internal/audit"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
@@ -68,11 +69,11 @@ func lighthouse(o options, target string, runs int) ([]byte, []byte, lhResult, e
 		return nil, nil, parsed, err
 	}
 	defer os.RemoveAll(tmp)
-	err = o.withBrowser(func(ctx context.Context, p *page) error {
+	err = o.withBrowser(func(ctx context.Context, p *audit.Page) error {
 		if p.Firefox {
 			return errors.New("use a Chromium target with Lighthouse")
 		}
-		cmd := exec.CommandContext(ctx, "node", "--input-type=module", "-e", lhRunner, "--", target, p.Port, fmt.Sprint(o.mobile), fmt.Sprint(runs), tmp)
+		cmd := exec.CommandContext(ctx, "node", "--input-type=module", "-e", lhRunner, "--", target, p.Port, fmt.Sprint(o.Mobile), fmt.Sprint(runs), tmp)
 		cmd.Dir = dir
 		cmd.Stderr = os.Stderr
 		return cmd.Run()
@@ -136,12 +137,12 @@ func openFile(path string) error {
 func lighthouseCLI(target string, args []string) (int, error) {
 	var o options
 	f := flag.NewFlagSet("lighthouse", flag.ContinueOnError)
-	f.StringVar(&o.browser, "browser", "chrome@stable", "Chromium target")
-	f.BoolVar(&o.mobile, "mobile", false, "use the Lighthouse mobile preset")
+	f.StringVar(&o.Browser, "browser", "chrome@stable", "Chromium target")
+	f.BoolVar(&o.Mobile, "mobile", false, "use the Lighthouse mobile preset")
 	f.BoolVar(&o.json, "json", false, "export a full Lighthouse JSON report")
-	f.BoolVar(&o.cached, "cache", false, "require a cached browser")
+	f.BoolVar(&o.Cached, "cache", false, "require a cached browser")
 	f.StringVar(&o.output, "o", "", "output file")
-	f.DurationVar(&o.timeout, "timeout", 5*time.Minute, "time limit for all runs")
+	f.DurationVar(&o.Timeout, "timeout", 5*time.Minute, "time limit for all runs")
 	runs := f.Int("runs", 1, "select the run with the median performance score")
 	format := f.String("format", "", "json or html")
 	open := f.Bool("open", false, "open the HTML report")

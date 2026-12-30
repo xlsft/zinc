@@ -1,10 +1,14 @@
 package cli
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/xlsft/zinc/internal/audit"
+)
 
 func TestPageURL(t *testing.T) {
 	for raw, want := range map[string]string{"localhost:3000": "http://localhost:3000", "example.com": "https://example.com", "file:///tmp/private": "", "http://u:p@example.com": "", "https://": ""} {
-		got, err := pageURL(raw)
+		got, err := audit.PageURL(raw)
 		if got != want || (err != nil) != (want == "") {
 			t.Errorf("%s -> %s %v", raw, got, err)
 		}

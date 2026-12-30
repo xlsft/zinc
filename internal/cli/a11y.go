@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xlsft/zinc/internal/audit"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
@@ -66,10 +67,10 @@ type accessibility struct {
 	Passed     int       `json:"passed"`
 }
 
-func scanAxe(p *page, src, selector string) (accessibility, error) {
+func scanAxe(p *audit.Page, src, selector string) (accessibility, error) {
 	var a accessibility
 	err := p.Eval(`(async()=>{`+src+"\n"+`
- const el=`+jsString(selector)+`;
+ const el=`+audit.JSString(selector)+`;
  const root=el?document.querySelector(el):document;
  if(!root)throw new Error("No matching element");
  const r=await window.axe.run(root);
@@ -122,8 +123,8 @@ func a11yCLI(target string, args []string) (int, error) {
 		return 1, err
 	}
 	var a accessibility
-	err = o.withBrowser(func(ctx context.Context, p *page) error {
-		if err := o.load(ctx, p, target); err != nil {
+	err = o.withBrowser(func(ctx context.Context, p *audit.Page) error {
+		if err := o.Load(ctx, p, target); err != nil {
 			return err
 		}
 		var e error

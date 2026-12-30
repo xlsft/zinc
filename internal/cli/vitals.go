@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"os"
 	"time"
+
+	"github.com/xlsft/zinc/internal/audit"
 )
 
 type vitals struct {
@@ -112,7 +114,7 @@ func vitalsCLI(target string, args []string) (int, error) {
 			return 1, errors.New("choose --field or --interactive")
 		}
 		endpoint, key := fieldProvider()
-		data, err := fieldVitals(endpoint, target, key, o.mobile)
+		data, err := fieldVitals(endpoint, target, key, o.Mobile)
 		if err != nil {
 			if !errors.Is(err, errFieldQuota) && key != "" {
 				return 1, err
@@ -123,21 +125,21 @@ func vitalsCLI(target string, args []string) (int, error) {
 		}
 	}
 	if v.Source == "" {
-		if o.visible && (*duration <= 0 || *duration >= o.timeout) {
+		if o.visible && (*duration <= 0 || *duration >= o.Timeout) {
 			return 1, errors.New("use a positive --duration shorter than --timeout")
 		}
 		src, err := auditScript("web-vitals@6.2.3/dist/web-vitals.iife.js", "1e5e9b9af6b8d71cfef508e5a869c53b4cf2bbccad8c9b5ac664c34e93f6151a")
 		if err != nil {
 			return 1, err
 		}
-		err = o.withBrowser(func(ctx context.Context, p *page) error {
+		err = o.withBrowser(func(ctx context.Context, p *audit.Page) error {
 			if err := p.Preload(src + "\n" + `
  window.__zincVitals = {lcp:null,cls:null,inp:null};
  for (const key of ['LCP','CLS','INP']) webVitals['on'+key](m=>window.__zincVitals[key.toLowerCase()]=m.value,{reportAllChanges:true});
  `); err != nil {
 				return err
 			}
-			if err := o.load(ctx, p, target); err != nil {
+			if err := o.Load(ctx, p, target); err != nil {
 				return err
 			}
 			if o.visible {

@@ -1,4 +1,4 @@
-package cli
+package audit
 
 import (
 	"encoding/json"
@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-type request struct {
+type Request struct {
 	URL      string    `json:"url"`
 	Method   string    `json:"method"`
 	Status   int       `json:"status"`
@@ -19,17 +19,17 @@ type request struct {
 	start    float64
 	headers  json.RawMessage
 }
-type message struct {
+type Message struct {
 	Level string `json:"level"`
 	Text  string `json:"text"`
 }
-type telemetry struct {
-	Network []*request `json:"network"`
-	Console []message  `json:"console"`
-	current map[string]*request
+type Trace struct {
+	Network []*Request `json:"network"`
+	Console []Message  `json:"console"`
+	current map[string]*Request
 }
 
-func (t *telemetry) event(name string, raw json.RawMessage) {
+func (t *Trace) event(name string, raw json.RawMessage) {
 	switch name {
 	case "Runtime.consoleAPICalled", "Runtime.exceptionThrown", "log.entryAdded":
 		var e struct {
@@ -62,7 +62,7 @@ func (t *telemetry) event(name string, raw json.RawMessage) {
 			}
 			e.Text = strings.Join(args, " ")
 		}
-		t.Console = append(t.Console, message{e.Level, e.Text})
+		t.Console = append(t.Console, Message{e.Level, e.Text})
 	case "Network.requestWillBeSent", "Network.responseReceived", "Network.loadingFinished", "Network.loadingFailed", "network.beforeRequestSent", "network.responseCompleted", "network.fetchError":
 		t.track(name, raw)
 	}
@@ -76,11 +76,11 @@ type response struct {
 	Headers           json.RawMessage
 }
 
-func (r *request) response(res response) {
+func (r *Request) response(res response) {
 	r.Status, r.Mime, r.headers = res.Status, res.MimeType, res.Headers
 	r.Bytes = max(res.BytesReceived, int64(res.EncodedDataLength))
 }
-func (t *telemetry) track(name string, raw json.RawMessage) {
+func (t *Trace) track(name string, raw json.RawMessage) {
 	var e struct {
 		RequestID, ErrorText                   string
 		Timestamp, WallTime, EncodedDataLength float64
@@ -97,7 +97,7 @@ func (t *telemetry) track(name string, raw json.RawMessage) {
 		e.WallTime = e.Timestamp
 	}
 	if t.current == nil {
-		t.current = make(map[string]*request)
+		t.current = make(map[string]*Request)
 	}
 	r := t.current[e.RequestID]
 	if r != nil {
@@ -112,7 +112,7 @@ func (t *telemetry) track(name string, raw json.RawMessage) {
 		if !strings.HasPrefix(e.Request.URL, "http://") && !strings.HasPrefix(e.Request.URL, "https://") {
 			return
 		}
-		r = &request{URL: e.Request.URL, Method: e.Request.Method, start: e.Timestamp, Started: time.UnixMilli(int64(e.WallTime * 1000)).UTC()}
+		r = &Request{URL: e.Request.URL, Method: e.Request.Method, start: e.Timestamp, Started: time.UnixMilli(int64(e.WallTime * 1000)).UTC()}
 		t.current[e.RequestID] = r
 		t.Network = append(t.Network, r)
 	case "Network.responseReceived", "network.responseCompleted":

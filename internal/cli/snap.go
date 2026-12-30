@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/xlsft/zinc/internal/driver"
+	"github.com/xlsft/zinc/internal/audit"
 	"github.com/xlsft/zinc/internal/storage"
 )
 
@@ -20,38 +20,10 @@ func viewportSize(v string) (int, int, error) {
 	x, y, _ := strings.Cut(v, "x")
 	w, e := strconv.Atoi(x)
 	h, f := strconv.Atoi(y)
-	if e != nil || f != nil || !validSize(w, h) {
+	if e != nil || f != nil || !audit.ValidSize(w, h) {
 		return 0, 0, fmt.Errorf("invalid size %q, expected 1440x900", v)
 	}
 	return w, h, nil
-}
-
-type shot struct {
-	full, freeze, clipboard bool
-	selector, format        string
-}
-
-func (s shot) capture(p *page) ([]byte, error) {
-	if s.freeze {
-		if err := p.Eval(`(async()=>{for(const a of document.getAnimations()) a.pause();await document.fonts.ready;return true})()`, nil); err != nil {
-			return nil, err
-		}
-	}
-	var clip *driver.Rect
-	if s.selector != "" || s.full {
-		var rect driver.Rect
-		err := p.Eval(`(()=>{const q=`+jsString(s.selector)+`;if(!q)return {x:0,y:0,width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight};const el=document.querySelector(q); if(!el)return {};const r=el.getBoundingClientRect();return {x:r.x+scrollX,y:r.y+scrollY,width:r.width,height:r.height}})()`, &rect)
-		if err != nil {
-			return nil, err
-		}
-		if !validSize(int(rect.Width), int(rect.Height)) {
-			return nil, errors.New("empty or oversized capture area, check the selector or page dimensions")
-		}
-		if s.selector != "" || !p.Firefox {
-			clip = &rect
-		}
-	}
-	return p.Screenshot(s.format, s.full, clip)
 }
 
 func copyPNG(data []byte) error {
@@ -83,13 +55,14 @@ func copyPNG(data []byte) error {
 
 func snapCLI(target string, args []string) (int, error) {
 	var o options
-	var s shot
+	var s audit.Capture
+	var clipboard bool
 	f := flags("snap", &o)
-	f.BoolVar(&s.full, "full", false, "Capture the entire page")
-	f.BoolVar(&s.freeze, "no-animations", false, "Pause animations before capture")
-	f.BoolVar(&s.clipboard, "clipboard", false, "Copy a single PNG to the clipboard")
-	f.StringVar(&s.selector, "selector", "", "Capture one matching element")
-	f.StringVar(&s.format, "format", "", "Choose png, jpeg or webp")
+	f.BoolVar(&s.Full, "full", false, "Capture the entire page")
+	f.BoolVar(&s.Freeze, "no-animations", false, "Pause animations before capture")
+	f.BoolVar(&clipboard, "clipboard", false, "Copy a single PNG to the clipboard")
+	f.StringVar(&s.Selector, "selector", "", "Capture one matching element")
+	f.StringVar(&s.Format, "format", "", "Choose png, jpeg or webp")
 	browsers := f.String("browsers", "", "Comma-separated browser targets")
 	sizes := f.String("sizes", "", "Viewport sizes, e.g. 390x844,1440x900")
 	if target == "" {
@@ -100,27 +73,27 @@ func snapCLI(target string, args []string) (int, error) {
 	}
 	matrix := *browsers != "" || *sizes != ""
 	if *browsers == "" {
-		*browsers = o.browser
+		*browsers = o.Browser
 	}
 	if *sizes == "" {
-		*sizes = fmt.Sprintf("%dx%d", o.width, o.height)
+		*sizes = fmt.Sprintf("%dx%d", o.Width, o.Height)
 	}
-	if s.format == "" && !matrix {
-		s.format = strings.ToLower(strings.TrimPrefix(filepath.Ext(o.output), "."))
+	if s.Format == "" && !matrix {
+		s.Format = strings.ToLower(strings.TrimPrefix(filepath.Ext(o.output), "."))
 	}
-	if s.format == "" {
-		s.format = "png"
+	if s.Format == "" {
+		s.Format = "png"
 	}
-	if s.format == "jpg" {
-		s.format = "jpeg"
+	if s.Format == "jpg" {
+		s.Format = "jpeg"
 	}
-	if s.format != "jpeg" && s.format != "webp" && s.format != "png" {
+	if s.Format != "jpeg" && s.Format != "webp" && s.Format != "png" {
 		return 1, errors.New("expected png, jpeg or webp")
 	}
-	if s.clipboard && (matrix || s.format != "png") {
+	if clipboard && (matrix || s.Format != "png") {
 		return 1, errors.New("--clipboard requires one PNG")
 	}
-	if s.selector != "" && s.full {
+	if s.Selector != "" && s.Full {
 		return 1, errors.New("choose --full or --selector")
 	}
 	if matrix {
@@ -130,30 +103,30 @@ func snapCLI(target string, args []string) (int, error) {
 		if err := os.MkdirAll(o.output, 0755); err != nil {
 			return 1, err
 		}
-	} else if o.output == "" && !s.clipboard {
-		o.output = "screenshot." + s.format
+	} else if o.output == "" && !clipboard {
+		o.output = "screenshot." + s.Format
 	}
 	var paths []string
 	for _, b := range strings.Split(*browsers, ",") {
 		if strings.ContainsAny(b, `/\:`) || b == "" {
 			return 1, errors.New("invalid browser name")
 		}
-		o.browser = b
+		o.Browser = b
 		for _, size := range strings.Split(*sizes, ",") {
 			w, h, err := viewportSize(size)
 			if err != nil {
 				return 1, err
 			}
-			o.width, o.height = w, h
+			o.Width, o.Height = w, h
 			path := o.output
 			if matrix {
-				path = filepath.Join(path, b+"-"+size+"."+s.format)
+				path = filepath.Join(path, b+"-"+size+"."+s.Format)
 			}
-			err = o.withBrowser(func(ctx context.Context, p *page) error {
-				if err := o.load(ctx, p, target); err != nil {
+			err = o.withBrowser(func(ctx context.Context, p *audit.Page) error {
+				if err := o.Load(ctx, p, target); err != nil {
 					return err
 				}
-				data, err := s.capture(p)
+				data, err := s.Screenshot(p)
 				if err != nil {
 					return err
 				}
@@ -163,7 +136,7 @@ func snapCLI(target string, args []string) (int, error) {
 					}
 					paths = append(paths, path)
 				}
-				if s.clipboard {
+				if clipboard {
 					return copyPNG(data)
 				}
 				return nil
@@ -174,7 +147,7 @@ func snapCLI(target string, args []string) (int, error) {
 		}
 	}
 	if o.json {
-		return 0, outputJSON("", map[string]any{"files": paths, "clipboard": s.clipboard})
+		return 0, outputJSON("", map[string]any{"files": paths, "clipboard": clipboard})
 	}
 	for _, path := range paths {
 		fmt.Println(path)

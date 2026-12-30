@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/xlsft/zinc/internal/audit"
 )
 
 // The CI browser step populates the cache before enabling this test.
@@ -54,7 +56,7 @@ func TestBrowserAudits(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			var m metrics
+			var m audit.Metrics
 			read(run("check", "check.json", 2, "--json", "--fail-on-console-error"), &m)
 			if m.Errors == 0 || m.Failed == 0 || m.Broken != 1 || m.Requests < 2 {
 				t.Fatal(m)

@@ -9,6 +9,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/xlsft/zinc/internal/audit"
 )
 
 type limits struct {
@@ -44,7 +46,7 @@ func bytesLimit(s string) (int64, error) {
 	return int64(n * factor), nil
 }
 
-func (b limits) apply(m *metrics) {
+func (b limits) apply(m *audit.Metrics) {
 	test := func(name string, value, limit *float64) {
 		if limit == nil {
 			return
@@ -136,29 +138,29 @@ func checkCLI(target string, args []string) (int, error) {
 		}
 	}
 	if len(cfg.Browsers) == 0 {
-		cfg.Browsers = []string{o.browser}
+		cfg.Browsers = []string{o.Browser}
 	}
 	if len(cfg.Viewports) == 0 {
-		cfg.Viewports = []string{fmt.Sprintf("%dx%d", o.width, o.height)}
+		cfg.Viewports = []string{fmt.Sprintf("%dx%d", o.Width, o.Height)}
 	}
-	var results []metrics
+	var results []audit.Metrics
 	code := 0
 	for _, browser := range cfg.Browsers {
 		for _, v := range cfg.Viewports {
 			sel := o
-			sel.browser = browser
+			sel.Browser = browser
 			switch v {
 			case "mobile":
-				sel.width, sel.height = 390, 844
-				sel.mobile = !strings.HasPrefix(browser, "firefox@")
+				sel.Width, sel.Height = 390, 844
+				sel.Mobile = !strings.HasPrefix(browser, "firefox@")
 			case "desktop":
-				sel.width, sel.height = 1440, 900
+				sel.Width, sel.Height = 1440, 900
 			default:
 				w, h, err := viewportSize(v)
 				if err != nil {
 					return 1, err
 				}
-				sel.width, sel.height = w, h
+				sel.Width, sel.Height = w, h
 			}
 			m, err := sel.check(target)
 			if err != nil {
@@ -178,7 +180,7 @@ func checkCLI(target string, args []string) (int, error) {
 		return code, outputJSON(o.output, results)
 	}
 	for _, m := range results {
-		m.print()
+		printMetrics(m)
 	}
 	return code, nil
 }

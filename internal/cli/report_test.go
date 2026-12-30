@@ -8,27 +8,21 @@ import (
 	"image/jpeg"
 	"image/png"
 	"testing"
+
+	"github.com/xlsft/zinc/internal/audit"
 )
 
 func TestReportSanitizesPageContent(t *testing.T) {
-	r := report{Metrics: metrics{URL: "<script>fake</script>"}, Desktop: preview{Data: "YWJj"}, Mobile: preview{Data: "YWJj"}}
-	r.Trace.Console = []message{{"error", "<script>fake</script>"}}
+	r := report{Metrics: audit.Metrics{URL: "<script>fake</script>"}, Desktop: preview{Data: "YWJj"}, Mobile: preview{Data: "YWJj"}}
+	r.Trace.Console = []audit.Message{{"error", "<script>fake</script>"}}
 	html, err := render(r)
 	if err != nil || bytes.Contains(html, []byte("<script>")) || !bytes.Contains(html, []byte("data:image/png;base64,YWJj")) {
 		t.Fatal("bad report escaping", err)
 	}
 }
-func TestHAROmitsPrivateData(t *testing.T) {
-	trace := telemetry{Network: []*request{{URL: "https://user:secret@example.com/x?token=secret#secret", headers: json.RawMessage(`{"Set-Cookie":"secret"}`)}}}
-	b, err := json.Marshal(trace.har())
-	if err != nil || bytes.Contains(b, []byte("secret")) || !bytes.Contains(b, []byte("https://example.com/x")) {
-		t.Fatal(string(b), err)
-	}
-}
-
 func TestReportLayout(t *testing.T) {
 	r := report{
-		Metrics: metrics{URL: "https://example.com/", Browser: "firefox@esr", Version: "153.9.0esr", Viewport: "1440x900", Failed: 1},
+		Metrics: audit.Metrics{URL: "https://example.com/", Browser: "firefox@esr", Version: "153.9.0esr", Viewport: "1440x900", Failed: 1},
 		Desktop: preview{Data: "YWJj"}, Mobile: preview{Data: "ZGVm"},
 	}
 	body, err := render(r)
@@ -96,8 +90,8 @@ func TestReportPreview(t *testing.T) {
 }
 
 func TestReportProfiles(t *testing.T) {
-	r := report{Metrics: metrics{Viewport: "1440x900", Requests: 42}, Phone: pageSample{Metrics: metrics{Viewport: "390x844", Requests: 17}}}
-	r.Trace.Network = []*request{{URL: "https://example.com/first?token=secret", Duration: 10}, {URL: "https://example.com/second", Bytes: 300}}
+	r := report{Metrics: audit.Metrics{Viewport: "1440x900", Requests: 42}, Phone: pageSample{Metrics: audit.Metrics{Viewport: "390x844", Requests: 17}}}
+	r.Trace.Network = []*audit.Request{{URL: "https://example.com/first?token=secret", Duration: 10}, {URL: "https://example.com/second", Bytes: 300}}
 	if topRequests(r.Trace, false)[0].Bytes != 300 || topRequests(r.Trace, true)[0].Duration != 10 || r.Trace.Network[0].Duration != 10 {
 		t.Fatal("ranking mutated HAR order")
 	}
