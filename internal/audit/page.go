@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/netip"
 	"net/url"
 	"strings"
 	"time"
@@ -43,17 +44,22 @@ func (o *Options) Normalize() error {
 func ValidSize(w, h int) bool { return w > 0 && h > 0 && w <= 16384 && h <= 16384 && w*h <= 40000000 }
 
 func PageURL(s string) (string, error) {
-	if !strings.Contains(s, "://") {
-		prefix := "https://"
-		host := strings.SplitN(s, "/", 2)[0]
-		if strings.HasPrefix(host, "localhost:") || host == "localhost" || strings.HasPrefix(host, "127.0.0.1:") || host == "127.0.0.1" || strings.HasPrefix(host, "[::1]") {
-			prefix = "http://"
-		}
-		s = prefix + s
+	// Only a scheme before the path, query or fragment belongs to this URL.
+	prefix, _, explicit := strings.Cut(s, "://")
+	explicit = explicit && !strings.ContainsAny(prefix, "/?#")
+	if !explicit {
+		s = "https://" + s
 	}
 	u, err := url.Parse(s)
 	if err != nil || u.Hostname() == "" || u.User != nil || (u.Scheme != "http" && u.Scheme != "https") {
 		return "", errors.New("expected an HTTP(S) URL without credentials")
+	}
+	if !explicit {
+		host := u.Hostname()
+		ip, _ := netip.ParseAddr(host)
+		if strings.EqualFold(host, "localhost") || ip.IsLoopback() {
+			u.Scheme = "http"
+		}
 	}
 	return u.String(), nil
 }
