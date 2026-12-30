@@ -244,12 +244,12 @@ If Zinc reports `cache in use`, wait for downloads to finish and close browsers 
 
 ### Build from source
 
-Use Go 1.22 or later and Git. From the repository root, `go build .` creates `zinc` on macOS and Linux or `zinc.exe` on Windows.
+Use Go 1.22 or later and Git. From the repository root, `go build ./cmd/zinc` creates `zinc` on macOS and Linux or `zinc.exe` on Windows.
 
 ```sh
 git clone https://github.com/xlsft/zinc.git
 cd zinc
-go build .
+go build ./cmd/zinc
 ./zinc --help
 ```
 

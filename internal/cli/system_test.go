@@ -1,0 +1,61 @@
+package cli
+
+import (
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+)
+
+func TestLocalBrowsersStayOutsideCache(t *testing.T) {
+	home := testHome(t)
+	for name := range localBrowsers {
+		if err := cmdInstall(name); err == nil {
+			t.Fatalf("accepted install %s", name)
+		}
+		if _, err := cmdRun(name, nil, true); err == nil {
+			t.Fatalf("accepted cached run %s", name)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(home, ".zinc")); !os.IsNotExist(err) {
+		t.Fatal("unexpected cache access")
+	}
+}
+
+func TestChromiumDiscovery(t *testing.T) {
+	home := testHome(t)
+	t.Setenv("PATH", home)
+	t.Setenv("ProgramFiles(x86)", home)
+	var path string
+	switch runtime.GOOS {
+	case "linux":
+		path = filepath.Join(home, "chromium")
+	case "windows":
+		path = filepath.Join(home, "Chromium", "Application", "chrome.exe")
+	case "darwin":
+		path = filepath.Join(home, "Applications", "Chromium.app", "Contents", "MacOS", "Chromium")
+	}
+	fixtureFile(t, path, "fixture")
+	got, err := localBrowsers["chromium@system"].locate()
+	if err != nil || got == "" {
+		t.Fatalf("%q %v", got, err)
+	}
+}
+
+func TestChromeListKeepsManagedCatalog(t *testing.T) {
+	testHome(t)
+	dir, err := zincDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = os.WriteFile(filepath.Join(dir, "versions.json"), []byte(`{"versions":[]}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err = cmdList("chrome"); err != nil {
+		t.Fatal(err)
+	}
+	b, query, err := selector("chrome", true)
+	if err != nil || b.name != "chrome" || query != "" {
+		t.Fatal(query, err)
+	}
+}
